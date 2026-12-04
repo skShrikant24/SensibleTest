@@ -44,7 +44,7 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
       final lang = LocaleProvider.instance.languageCode;
       List<Vendor> vendors = [];
 
-      // If pincode is provided, fetch location-aware vendors
+      // If pincode is provided, fetch location-aware vendors only (never fall back to other cities)
       if (widget.pincode != null && widget.pincode!.trim().isNotEmpty) {
         final feed = await StoreFeedService.instance.getStoreFeed(
           pincode: widget.pincode!,
@@ -53,10 +53,8 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
           pageSize: 50,
         );
         vendors = feed.vendors;
-      }
-
-      // Fallback if empty or no pincode provided
-      if (vendors.isEmpty) {
+      } else {
+        // Only use non-location endpoint when no pincode is set
         vendors = await fetchVendorsByCategory(widget.categoryId, lang);
       }
 
@@ -155,8 +153,12 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
                     )
                   : _filteredVendors.isEmpty
                       ? _StateMessage(
-                          icon: Icons.search_off,
-                          message: "No matching vendors",
+                          icon: _allVendors.isEmpty
+                              ? Icons.store_mall_directory_outlined
+                              : Icons.search_off,
+                          message: _allVendors.isEmpty
+                              ? "No stores available in your area"
+                              : "No matching vendors",
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.all(16),
