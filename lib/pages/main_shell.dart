@@ -157,6 +157,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   onSelectTab: (i) => setState(() => _index = i),
                   onScrollDirection: (scrollingDown) =>
                       setState(() => _hideBottomBar = scrollingDown),
+                  isVisible: _index == 0,
                 ),
                 ProfilePage(
                   onSelectTab: (i) => setState(() => _index = i),

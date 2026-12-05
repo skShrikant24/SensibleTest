@@ -33,11 +33,13 @@ import 'package:grabitt/widgets/home_banner_slider.dart';
 class StorePage extends StatefulWidget {
   final ValueChanged<int> onSelectTab;
   final ValueChanged<bool>? onScrollDirection;
+  final bool isVisible;
 
   const StorePage({
     super.key,
     required this.onSelectTab,
     this.onScrollDirection,
+    this.isVisible = true,
   });
 
   @override
@@ -71,9 +73,109 @@ class _StorePageState extends State<StorePage> {
     _scrollController.addListener(_onScroll);
     _searchController.addListener(_onSearchChanged);
     LocaleProvider.instance.addListener(_onLocaleChanged);
+    SelectedAddressStorage.instance.addListener(_onAddressStorageChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initLocationAndFeed();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant StorePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isVisible && !oldWidget.isVisible) {
+      _syncAddressesAndLocation();
+    }
+  }
+
+  void _onAddressStorageChanged() {
+    if (mounted) {
+      _syncAddressesAndLocation();
+    }
+  }
+
+  bool _isSyncingAddresses = false;
+
+  Future<void> _syncAddressesAndLocation() async {
+    if (_isSyncingAddresses || !mounted) return;
+    _isSyncingAddresses = true;
+    try {
+      final saved = await SelectedAddressStorage.instance.load();
+      final savedPincode = await SelectedAddressStorage.instance.loadPincode();
+
+      if (_userId != null && _userId!.isNotEmpty) {
+        _userAddresses = await getAddressByUser(_userId!);
+      }
+
+      AddressModel? activeAddress = saved;
+      if (saved != null && _userAddresses.isNotEmpty) {
+        final matchIndex = _userAddresses.indexWhere((a) => a.id == saved.id);
+        if (matchIndex >= 0) {
+          activeAddress = _userAddresses[matchIndex];
+        } else {
+          // Saved address was deleted on server; pick first available
+          activeAddress = _userAddresses.first;
+          await SelectedAddressStorage.instance.save(activeAddress);
+        }
+      } else if (saved != null && _userId != null && _userAddresses.isEmpty) {
+        // User deleted all saved addresses
+        activeAddress = null;
+        await SelectedAddressStorage.instance.clear();
+      } else if (activeAddress == null &&
+          (savedPincode == null || savedPincode.isEmpty) &&
+          _userAddresses.isNotEmpty) {
+        activeAddress = _userAddresses.first;
+        await SelectedAddressStorage.instance.save(activeAddress);
+      }
+
+      if (!mounted) return;
+
+      if (activeAddress != null) {
+        final newPin = activeAddress.pincode.trim();
+        final locationChanged = _selectedAddress?.id != activeAddress.id ||
+            _currentPincode != newPin ||
+            _currentLat != activeAddress.lan ||
+            _currentLon != activeAddress.lon;
+
+        setState(() {
+          _selectedAddress = activeAddress;
+          _currentPincode = newPin;
+          _currentLat = activeAddress!.lan;
+          _currentLon = activeAddress.lon;
+        });
+
+        if (locationChanged) {
+          await _fetchFeed();
+        }
+      } else if (savedPincode != null && savedPincode.isNotEmpty) {
+        final locationChanged =
+            _selectedAddress != null || _currentPincode != savedPincode;
+        setState(() {
+          _selectedAddress = null;
+          _currentPincode = savedPincode;
+          _currentLat = '';
+          _currentLon = '';
+        });
+        if (locationChanged) {
+          await _fetchFeed();
+        }
+      } else {
+        final locationChanged = _selectedAddress != null ||
+            _currentPincode.isNotEmpty ||
+            _currentLat.isNotEmpty;
+        setState(() {
+          _selectedAddress = null;
+          _currentPincode = '';
+          _currentLat = '';
+          _currentLon = '';
+        });
+        if (locationChanged) {
+          await _fetchFeed();
+        }
+      }
+    } catch (_) {
+    } finally {
+      _isSyncingAddresses = false;
+    }
   }
 
   void _onSearchChanged() {
@@ -306,6 +408,7 @@ class _StorePageState extends State<StorePage> {
 
   @override
   void dispose() {
+    SelectedAddressStorage.instance.removeListener(_onAddressStorageChanged);
     LocaleProvider.instance.removeListener(_onLocaleChanged);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -438,6 +541,11 @@ class _StorePageState extends State<StorePage> {
   }
 
   Future<void> _openLocationSelector() async {
+    if (_userId != null && _userId!.isNotEmpty) {
+      await _syncAddressesAndLocation();
+      if (!mounted) return;
+    }
+
     if (_userId != null && _userId!.isNotEmpty && _userAddresses.isNotEmpty) {
       // Logged in with saved addresses: show saved addresses sheet
       final picked = await showModalBottomSheet<AddressModel>(
