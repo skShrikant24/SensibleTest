@@ -27,7 +27,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kannada => 'ಕನ್ನಡ';
 
   @override
-  String get deliveryInMins => 'Delivery in 15 mins';
+  String get deliveryInMins => 'Delivery in 25 mins';
 
   @override
   String get location => 'Location';

@@ -27,7 +27,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get kannada => 'ಕನ್ನಡ';
 
   @override
-  String get deliveryInMins => '15 ನಿಮಿಷಗಳಲ್ಲಿ ವಿತರಣೆ';
+  String get deliveryInMins => '25 ನಿಮಿಷಗಳಲ್ಲಿ ವಿತರಣೆ';
 
   @override
   String get location => 'ಸ್ಥಳ';

@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @deliveryInMins.
   ///
   /// In en, this message translates to:
-  /// **'Delivery in 15 mins'**
+  /// **'Delivery in 25 mins'**
   String get deliveryInMins;
 
   /// No description provided for @location.
