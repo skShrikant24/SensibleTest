@@ -38,6 +38,7 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
   List<VendorProduct> _allVendorsProduct = [];
   List<VendorProduct> _filteredVendorsProduct = [];
   bool _loading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -48,37 +49,40 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
   Future<List<VendorProduct>> fetchVendorProducts(
       String vendorId, String catergoryId,
       [String lang = 'en']) async {
-    try {
-      final url =
-          "https://grabitt.in/webservice.asmx/GetProductsByVendor?vendorid=$vendorId&categoryid=$catergoryId&lang=${Uri.encodeComponent(lang)}";
-      // print("+++++++++++++++++++++");
-      // print(url);
-      // print("__________________________");
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode != 200) return [];
-      final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
-      if (cleaned.isEmpty ||
-          cleaned.toLowerCase() == "no data" ||
-          cleaned.toLowerCase() == "fail") {
-        return [];
-      }
-      final decoded = json.decode(cleaned);
-      // print("+++++++++decoded++++++++++++");
-      // print(decoded);
-      // print("__________________________");
-      if (decoded is List) {
-        return decoded
-            .map<VendorProduct>(
-                (e) => VendorProduct.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-      return [];
-    } catch (e) {
+    final url =
+        "https://grabitt.in/webservice.asmx/GetProductsByVendor?vendorid=$vendorId&categoryid=$catergoryId&lang=${Uri.encodeComponent(lang)}";
+    // print("+++++++++++++++++++++");
+    // print(url);
+    // print("__________________________");
+    final response =
+        await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw const FormatException('Request failed');
+    }
+    final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
+    if (cleaned.isEmpty ||
+        cleaned.toLowerCase() == "no data" ||
+        cleaned.toLowerCase() == "fail") {
       return [];
     }
+    final decoded = json.decode(cleaned);
+    // print("+++++++++decoded++++++++++++");
+    // print(decoded);
+    // print("__________________________");
+    if (decoded is List) {
+      return decoded
+          .map<VendorProduct>(
+              (e) => VendorProduct.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+    throw const FormatException('Unexpected response');
   }
 
   Future<void> _loadVendorsProducts() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     try {
       final lang = LocaleProvider.instance.languageCode;
       final vendors =
@@ -86,10 +90,11 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
       _allVendorsProduct = vendors;
       _filteredVendorsProduct = vendors;
     } catch (_) {
+      _loadFailed = true;
       _allVendorsProduct = [];
       _filteredVendorsProduct = [];
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   void _onSearchChanged(String query) {
@@ -174,49 +179,56 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
                         color: StoreProfileTheme.accentPink,
                       ),
                     )
-                  : _filteredVendorsProduct.isEmpty
-                      ? _StateMessage(
-                          icon: Icons.search_off,
-                          message: "No Matching Product",
-                        )
-                      : ListenableBuilder(
-                          listenable: CartService.instance,
-                          builder: (context, _) {
-                            return GridView.builder(
-                              padding: const EdgeInsets.all(12),
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              itemCount: _filteredVendorsProduct.length,
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisSpacing: 12,
-                                crossAxisSpacing: 12,
-                                childAspectRatio: .72,
-                              ),
-                              itemBuilder: (context, index) {
-                                final p = _filteredVendorsProduct[index];
-                                return _ProductCard(
-                                  vendorProduct: p,
-                                  vendorId: widget.vendorId,
-                                  vendorName: widget.vendorName,
-                                  categoryId: widget.catergoryId,
-                                  vendorCity: widget.vendorCity,
-                                  onTap: () {
-                                    final product = Product.fromVendor(p);
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => ProductDetailsPage(
-                                            product: product),
-                                      ),
+                  : _loadFailed
+                      ? Center(
+                          child: TextButton.icon(
+                              onPressed: _loadVendorsProducts,
+                              icon: const Icon(Icons.refresh),
+                              label:
+                                  const Text('Could not load products. Retry')))
+                      : _filteredVendorsProduct.isEmpty
+                          ? _StateMessage(
+                              icon: Icons.search_off,
+                              message: "No Matching Product",
+                            )
+                          : ListenableBuilder(
+                              listenable: CartService.instance,
+                              builder: (context, _) {
+                                return GridView.builder(
+                                  padding: const EdgeInsets.all(12),
+                                  keyboardDismissBehavior:
+                                      ScrollViewKeyboardDismissBehavior.onDrag,
+                                  itemCount: _filteredVendorsProduct.length,
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 12,
+                                    crossAxisSpacing: 12,
+                                    childAspectRatio: .72,
+                                  ),
+                                  itemBuilder: (context, index) {
+                                    final p = _filteredVendorsProduct[index];
+                                    return _ProductCard(
+                                      vendorProduct: p,
+                                      vendorId: widget.vendorId,
+                                      vendorName: widget.vendorName,
+                                      categoryId: widget.catergoryId,
+                                      vendorCity: widget.vendorCity,
+                                      onTap: () {
+                                        final product = Product.fromVendor(p);
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => ProductDetailsPage(
+                                                product: product),
+                                          ),
+                                        );
+                                      },
                                     );
                                   },
                                 );
                               },
-                            );
-                          },
-                        ),
+                            ),
             )
           ],
         ),

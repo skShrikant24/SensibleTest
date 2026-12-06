@@ -51,7 +51,7 @@ class UserApiService {
     );
 
     try {
-      final response = await http.get(uri);
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final body = response.body.trim();
@@ -62,7 +62,9 @@ class UserApiService {
         return AddNewUserResult(
           success: success,
           rawResponse: body,
-          message: success ? 'Account created successfully' : body,
+          message: success
+              ? 'Account created successfully'
+              : 'Unable to create account.',
         );
       } else {
         return AddNewUserResult(
@@ -71,10 +73,11 @@ class UserApiService {
           rawResponse: response.body,
         );
       }
-    } catch (e) {
+    } catch (_) {
       return AddNewUserResult(
         success: false,
-        message: e.toString(),
+        message:
+            'Could not confirm signup. Check your connection and try signing in.',
         rawResponse: null,
       );
     }

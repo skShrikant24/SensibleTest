@@ -120,7 +120,7 @@ class AuthService {
     );
 
     try {
-      final response = await http.get(uri);
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         AppLogger.w(_tag, 'userLogin: HTTP ${response.statusCode}');
@@ -145,9 +145,10 @@ class AuthService {
         success: status.toLowerCase() == 'success',
         message: message,
       );
-    } catch (e, st) {
-      AppLogger.e(_tag, 'userLogin failed', e, st);
-      return LoginResult(success: false, message: e.toString());
+    } catch (_) {
+      return const LoginResult(
+          success: false,
+          message: 'Unable to sign in. Check your connection and try again.');
     }
   }
 

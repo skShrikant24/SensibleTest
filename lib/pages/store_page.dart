@@ -198,8 +198,7 @@ class _StorePageState extends State<StorePage> {
 
       // 2. Check logged-in user and fetch addresses
       final user = await AuthService.instance.getSavedUser();
-      final uid =
-          user?['ID']?.toString() ?? user?['UserID']?.toString() ?? '';
+      final uid = user?['ID']?.toString() ?? user?['UserID']?.toString() ?? '';
       _userId = uid.isNotEmpty ? uid : null;
 
       if (_userId != null) {
@@ -355,7 +354,8 @@ class _StorePageState extends State<StorePage> {
   bool _isBannerPopupShowing = false;
   static final Set<String> _shownBannerLocations = {};
 
-  Future<void> _checkAndShowLocationBanners(List<HomeBannerModel> banners) async {
+  Future<void> _checkAndShowLocationBanners(
+      List<HomeBannerModel> banners) async {
     if (_isBannerPopupShowing || banners.isEmpty || !mounted) return;
 
     final locationKey = _currentPincode.isNotEmpty
@@ -638,8 +638,7 @@ class _StorePageState extends State<StorePage> {
     await SelectedAddressStorage.instance.save(address);
     setState(() {
       _selectedAddress = address;
-      _currentPincode =
-          address.pincode.isNotEmpty ? address.pincode : '';
+      _currentPincode = address.pincode.isNotEmpty ? address.pincode : '';
       _currentLat = address.lan;
       _currentLon = address.lon;
     });
@@ -744,7 +743,8 @@ class _StorePageState extends State<StorePage> {
               },
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: StoreProfileTheme.lightPink.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(10),
@@ -933,8 +933,7 @@ class _StorePageState extends State<StorePage> {
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
             color: StoreProfileTheme.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1002,7 +1001,8 @@ class _StorePageState extends State<StorePage> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Padding(
-                        padding: const EdgeInsets.only(bottom: _bottomBarHeight),
+                        padding:
+                            const EdgeInsets.only(bottom: _bottomBarHeight),
                         child: const Center(
                           child: CircularProgressIndicator(
                             color: StoreProfileTheme.accentPink,
@@ -1754,27 +1754,24 @@ Future<List<Vendor>> fetchVendorsByCategory(
   String category, [
   String lang = 'en',
 ]) async {
-  try {
-    final url =
-        'https://grabitt.in/webservice.asmx/GetVendorsCategoryWiseImages?categoryid=${Uri.encodeComponent(category)}&lang=${Uri.encodeComponent(lang)}';
-    final response = await http.get(Uri.parse(url));
-    if (response.statusCode != 200) return [];
-    final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
-    if (cleaned.isEmpty ||
-        cleaned.toLowerCase() == 'no data' ||
-        cleaned.toLowerCase() == 'fail' ||
-        cleaned == 'null') {
-      return [];
-    }
-    dynamic decoded = json.decode(cleaned);
-    if (decoded is List) {
-      return decoded.map((e) => Vendor.fromJson(e)).toList();
-    }
-    if (decoded is Map) {
-      return [Vendor.fromJson(Map<String, dynamic>.from(decoded))];
-    }
-    return [];
-  } catch (_) {
+  final url =
+      'https://grabitt.in/webservice.asmx/GetVendorsCategoryWiseImages?categoryid=${Uri.encodeComponent(category)}&lang=${Uri.encodeComponent(lang)}';
+  final response =
+      await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+  if (response.statusCode != 200) throw const FormatException('Request failed');
+  final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
+  if (cleaned.isEmpty ||
+      cleaned.toLowerCase() == 'no data' ||
+      cleaned.toLowerCase() == 'fail' ||
+      cleaned == 'null') {
     return [];
   }
+  dynamic decoded = json.decode(cleaned);
+  if (decoded is List) {
+    return decoded.map((e) => Vendor.fromJson(e)).toList();
+  }
+  if (decoded is Map) {
+    return [Vendor.fromJson(Map<String, dynamic>.from(decoded))];
+  }
+  throw const FormatException('Unexpected response');
 }

@@ -19,6 +19,7 @@ class StoreFeedService {
     String categoryId = '',
     int page = 1,
     int pageSize = 10,
+    bool throwOnError = false,
   }) async {
     try {
       final queryParams = <String, String>{
@@ -36,9 +37,10 @@ class StoreFeedService {
 
       AppLogger.d(_tag, 'Fetching store feed: $uri');
 
-      final response = await http.get(uri);
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
+        if (throwOnError) throw const FormatException('Store feed unavailable');
         AppLogger.w(
           _tag,
           'getStoreFeed: HTTP ${response.statusCode} - ${response.body}',
@@ -62,12 +64,14 @@ class StoreFeedService {
 
       final dynamic decoded = jsonDecode(cleaned);
       if (decoded is! Map<String, dynamic>) {
+        if (throwOnError) throw const FormatException('Invalid store feed');
         AppLogger.w(_tag, 'getStoreFeed: unexpected JSON root type');
         return StoreFeedResponse.unserviceable(pincode: pincode);
       }
 
       return StoreFeedResponse.fromJson(decoded);
     } catch (e, st) {
+      if (throwOnError) rethrow;
       AppLogger.e(_tag, 'getStoreFeed exception', e, st);
       return StoreFeedResponse.unserviceable(
         pincode: pincode,

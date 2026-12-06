@@ -32,6 +32,7 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
   List<Vendor> _allVendors = [];
   List<Vendor> _filteredVendors = [];
   bool _loading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -40,6 +41,10 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
   }
 
   Future<void> _loadVendors() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+    });
     try {
       final lang = LocaleProvider.instance.languageCode;
       List<Vendor> vendors = [];
@@ -51,6 +56,7 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
           categoryId: widget.categoryId,
           lang: lang,
           pageSize: 50,
+          throwOnError: true,
         );
         vendors = feed.vendors;
       } else {
@@ -61,6 +67,7 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
       _allVendors = vendors;
       _filteredVendors = vendors;
     } catch (_) {
+      _loadFailed = true;
       _allVendors = [];
       _filteredVendors = [];
     }
@@ -151,43 +158,50 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
                         color: StoreProfileTheme.accentPink,
                       ),
                     )
-                  : _filteredVendors.isEmpty
-                      ? _StateMessage(
-                          icon: _allVendors.isEmpty
-                              ? Icons.store_mall_directory_outlined
-                              : Icons.search_off,
-                          message: _allVendors.isEmpty
-                              ? "No stores available in your area"
-                              : "No matching vendors",
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          itemCount: _filteredVendors.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 16),
-                          itemBuilder: (context, index) {
-                            final vendor = _filteredVendors[index];
+                  : _loadFailed
+                      ? Center(
+                          child: TextButton.icon(
+                              onPressed: _loadVendors,
+                              icon: const Icon(Icons.refresh),
+                              label:
+                                  const Text('Could not load vendors. Retry')))
+                      : _filteredVendors.isEmpty
+                          ? _StateMessage(
+                              icon: _allVendors.isEmpty
+                                  ? Icons.store_mall_directory_outlined
+                                  : Icons.search_off,
+                              message: _allVendors.isEmpty
+                                  ? "No stores available in your area"
+                                  : "No matching vendors",
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.all(16),
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              itemCount: _filteredVendors.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 16),
+                              itemBuilder: (context, index) {
+                                final vendor = _filteredVendors[index];
 
-                            return _VendorCard(
-                              vendor: vendor,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => VendorProductsPage(
-                                      vendorId: vendor.id,
-                                      vendorName: vendor.name,
-                                      catergoryId: widget.categoryId,
-                                      vendorCity: vendor.city,
-                                    ),
-                                  ),
+                                return _VendorCard(
+                                  vendor: vendor,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => VendorProductsPage(
+                                          vendorId: vendor.id,
+                                          vendorName: vendor.name,
+                                          catergoryId: widget.categoryId,
+                                          vendorCity: vendor.city,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 );
                               },
-                            );
-                          },
-                        ),
+                            ),
             )
           ],
         ),
