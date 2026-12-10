@@ -58,6 +58,8 @@ class _StorePageState extends State<StorePage> {
 
   // Location & Store Feed State
   StoreFeedResponse? _feedResponse;
+  int _feedRequestId = 0;
+  bool _feedFailed = false;
   bool _loadingFeed = true;
   String _currentPincode = ''; // Resolved dynamically, no hardcoded Hunsur
   String _currentLat = '';
@@ -297,7 +299,11 @@ class _StorePageState extends State<StorePage> {
 
   Future<void> _fetchFeed() async {
     if (!mounted) return;
-    setState(() => _loadingFeed = true);
+    final requestId = ++_feedRequestId;
+    setState(() {
+      _loadingFeed = true;
+      _feedFailed = false;
+    });
 
     // If neither pincode nor GPS coordinates are available, show location prompt
     if (_currentPincode.isEmpty && _currentLat.isEmpty) {
@@ -325,15 +331,29 @@ class _StorePageState extends State<StorePage> {
     }
 
     final lang = LocaleProvider.instance.languageCode;
-    final feed = await StoreFeedService.instance.getStoreFeed(
-      pincode: _currentPincode,
-      lat: _currentLat,
-      lon: _currentLon,
-      lang: lang,
-      pageSize: 50,
-    );
-
-    if (!mounted) return;
+    StoreFeedResponse feed;
+    try {
+      feed = await StoreFeedService.instance.getStoreFeed(
+        pincode: _currentPincode,
+        lat: _currentLat,
+        lon: _currentLon,
+        lang: lang,
+        pageSize: 50,
+        throwOnError: true,
+      );
+    } catch (_) {
+      if (!mounted || requestId != _feedRequestId) return;
+      setState(() {
+        _feedFailed = true;
+        _loadingFeed = false;
+        _feedResponse = StoreFeedResponse.unserviceable(
+            pincode: _currentPincode,
+            message:
+                'Could not load stores. Check your connection and try again.');
+      });
+      return;
+    }
+    if (!mounted || requestId != _feedRequestId) return;
     setState(() {
       _feedResponse = feed;
       if (_currentPincode.isEmpty && feed.pincode.isNotEmpty) {
@@ -1267,7 +1287,11 @@ class _StorePageState extends State<StorePage> {
           ),
           SizedBox(height: isCompact ? 12 : 18),
           Text(
-            hasNoLocation ? "Select Delivery Location" : "We're not here yet!",
+            _feedFailed
+                ? "Could not load stores"
+                : (hasNoLocation
+                    ? "Select Delivery Location"
+                    : "We're not here yet!"),
             style: GoogleFonts.poppins(
               fontSize: isCompact ? 20 : 22,
               fontWeight: FontWeight.w700,
@@ -1461,6 +1485,8 @@ class _StorePageState extends State<StorePage> {
                     categoryName: category.name,
                     categoryId: category.id,
                     pincode: _currentPincode,
+                    lat: _currentLat,
+                    lon: _currentLon,
                   ),
                 ),
               );

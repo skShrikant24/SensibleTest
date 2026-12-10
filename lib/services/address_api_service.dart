@@ -20,7 +20,7 @@ Future<List<AddressModel>> getAddressByUser(String userID) async {
     final uri = Uri.parse('$_baseUrl/webservice.asmx/GetAddressByUser').replace(
       queryParameters: {'UserID': userID},
     );
-    final response = await http.get(uri);
+    final response = await http.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'getAddressByUser: HTTP ${response.statusCode}');
       return [];

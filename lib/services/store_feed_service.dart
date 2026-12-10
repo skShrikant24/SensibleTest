@@ -55,11 +55,7 @@ class StoreFeedService {
       final cleaned = rawBody.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 
       if (cleaned.isEmpty || cleaned.toLowerCase() == 'fail') {
-        AppLogger.w(_tag, 'getStoreFeed: empty or fail response');
-        return StoreFeedResponse.unserviceable(
-          pincode: pincode,
-          message: 'Delivery not available in this area right now.',
-        );
+        throw const FormatException('Empty store feed');
       }
 
       final dynamic decoded = jsonDecode(cleaned);
@@ -69,7 +65,11 @@ class StoreFeedService {
         return StoreFeedResponse.unserviceable(pincode: pincode);
       }
 
-      return StoreFeedResponse.fromJson(decoded);
+      final feed = StoreFeedResponse.fromJson(decoded);
+      if (feed.status.toLowerCase() != 'success') {
+        throw const FormatException('Store feed request failed');
+      }
+      return feed;
     } catch (e, st) {
       if (throwOnError) rethrow;
       AppLogger.e(_tag, 'getStoreFeed exception', e, st);

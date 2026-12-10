@@ -13,12 +13,16 @@ class CategoryVendorsPage extends StatefulWidget {
   final String categoryName;
   final String categoryId;
   final String? pincode;
+  final String lat;
+  final String lon;
 
   const CategoryVendorsPage({
     super.key,
     required this.categoryName,
     required this.categoryId,
     this.pincode,
+    this.lat = '',
+    this.lon = '',
   });
 
   @override
@@ -33,6 +37,9 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
   List<Vendor> _filteredVendors = [];
   bool _loading = true;
   bool _loadFailed = false;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+  int _page = 1;
 
   @override
   void initState() {
@@ -40,9 +47,11 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
     _loadVendors();
   }
 
-  Future<void> _loadVendors() async {
+  Future<void> _loadVendors({bool loadMore = false}) async {
+    if (_loadingMore) return;
     setState(() {
-      _loading = true;
+      _loading = !loadMore;
+      _loadingMore = loadMore;
       _loadFailed = false;
     });
     try {
@@ -50,29 +59,47 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
       List<Vendor> vendors = [];
 
       // If pincode is provided, fetch location-aware vendors only (never fall back to other cities)
-      if (widget.pincode != null && widget.pincode!.trim().isNotEmpty) {
+      if ((widget.pincode?.trim().isNotEmpty ?? false) ||
+          (widget.lat.isNotEmpty && widget.lon.isNotEmpty)) {
         final feed = await StoreFeedService.instance.getStoreFeed(
-          pincode: widget.pincode!,
+          pincode: widget.pincode ?? '',
+          lat: widget.lat,
+          lon: widget.lon,
+          page: loadMore ? _page + 1 : 1,
           categoryId: widget.categoryId,
           lang: lang,
           pageSize: 50,
           throwOnError: true,
         );
         vendors = feed.vendors;
+        _hasMore = feed.pagination.hasMore && vendors.isNotEmpty;
+        _page = loadMore ? _page + 1 : 1;
       } else {
         // Only use non-location endpoint when no pincode is set
         vendors = await fetchVendorsByCategory(widget.categoryId, lang);
       }
 
-      _allVendors = vendors;
-      _filteredVendors = vendors;
+      final combined = loadMore ? [..._allVendors, ...vendors] : vendors;
+      _allVendors =
+          {for (final vendor in combined) vendor.id: vendor}.values.toList();
+      final query = _searchController.text.trim().toLowerCase();
+      _filteredVendors = _allVendors
+          .where((v) => v.name.toLowerCase().contains(query))
+          .toList();
     } catch (_) {
       _loadFailed = true;
-      _allVendors = [];
-      _filteredVendors = [];
+      if (!loadMore) {
+        _allVendors = [];
+        _filteredVendors = [];
+      }
     }
 
-    if (mounted) setState(() => _loading = false);
+    if (mounted) {
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+      });
+    }
   }
 
   void _onSearchChanged(String query) {
@@ -151,6 +178,13 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
         child: Column(
           children: [
             _buildSearchBar(),
+            if (_hasMore)
+              TextButton(
+                onPressed:
+                    _loadingMore ? null : () => _loadVendors(loadMore: true),
+                child:
+                    Text(_loadingMore ? 'Loading stores…' : 'Load more stores'),
+              ),
             Expanded(
               child: _loading
                   ? Center(
