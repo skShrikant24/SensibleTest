@@ -21,6 +21,7 @@ import 'package:grabitt/services/payment_service.dart';
 import 'package:grabitt/services/razorpay_order_service.dart';
 import 'package:grabitt/services/selected_address_storage.dart';
 import 'package:grabitt/utils/app_logger.dart';
+import 'package:grabitt/utils/cart_location_helper.dart';
 import 'package:grabitt/utils/constants.dart';
 import 'package:grabitt/utils/shared_classes.dart';
 
@@ -193,9 +194,25 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
     if (!mounted || picked == null || picked.id == _selectedAddress?.id) return;
 
+    final proceed = await confirmLocationChangeAndClearCart(
+      context: context,
+      targetAddress: picked,
+      targetPincode: picked.pincode,
+      targetCity: picked.city,
+    );
+    if (!proceed || !mounted) return;
+
     setState(() => _selectedAddress = picked);
     await SelectedAddressStorage.instance.save(picked);
     if (!mounted) return;
+    if (_cart.items.isEmpty) {
+      ToastMessage.info(
+        context: context,
+        msg: 'Delivery location changed. Cart cleared.',
+      );
+      Navigator.pop(context);
+      return;
+    }
     ToastMessage.success(context: context, msg: 'Address saved for checkout');
     await _validateRadius(picked);
     await _refreshCartForAddress();

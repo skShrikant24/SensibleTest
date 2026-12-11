@@ -1,3 +1,4 @@
+import 'package:grabitt/app_State/cart.dart';
 import 'package:grabitt/services/selected_address_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:grabitt/l10n/app_localizations.dart';
 import 'package:grabitt/utils/app_logger.dart';
+import 'package:grabitt/utils/cart_location_helper.dart';
 import 'package:grabitt/models/address_model.dart';
 import 'package:grabitt/services/address_api_service.dart';
 import 'package:grabitt/services/auth_service.dart';
@@ -56,9 +58,33 @@ class _AddressManagementPageState extends State<AddressManagementPage> {
     final saved = await SelectedAddressStorage.instance.load();
     String? selectedId;
     if (saved != null && list.any((a) => a.id == saved.id)) {
-      selectedId = saved.id.toString();
+      final match = list.firstWhere((a) => a.id == saved.id);
+      selectedId = match.id.toString();
+      if (match.pincode != saved.pincode ||
+          match.city != saved.city ||
+          match.addressLine1 != saved.addressLine1 ||
+          match.lan != saved.lan ||
+          match.lon != saved.lon) {
+        if (!isSameCartLocation(targetAddress: match) && mounted) {
+          await confirmLocationChangeAndClearCart(
+            context: context,
+            targetAddress: match,
+            targetPincode: match.pincode,
+            targetCity: match.city,
+          );
+        }
+        await SelectedAddressStorage.instance.save(match);
+      }
     } else if (list.isNotEmpty) {
       final first = list.first;
+      if (!isSameCartLocation(targetAddress: first) && mounted) {
+        await confirmLocationChangeAndClearCart(
+          context: context,
+          targetAddress: first,
+          targetPincode: first.pincode,
+          targetCity: first.city,
+        );
+      }
       await SelectedAddressStorage.instance.save(first);
       selectedId = first.id.toString();
     } else {
@@ -106,31 +132,69 @@ class _AddressManagementPageState extends State<AddressManagementPage> {
   }
 
   Future<void> _deleteAddress(AddressModel address) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Address'),
-        content: Text('Delete this address?\n${address.displaySummary}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true || !mounted) return;
+    final selected = await SelectedAddressStorage.instance.load();
+    if (!mounted) return;
+
+    final isDeletingSelected = selected != null && selected.id == address.id;
+    final remaining =
+        _addresses.where((a) => a.id != address.id).toList(growable: false);
+    final AddressModel? fallbackAddress =
+        remaining.isNotEmpty ? remaining.first : null;
+
+    final needsCartClear = isDeletingSelected &&
+        CartService.instance.count > 0 &&
+        (fallbackAddress == null ||
+            !isSameCartLocation(targetAddress: fallbackAddress));
+
+    if (needsCartClear) {
+      final cartCount = CartService.instance.count;
+      final vendorName = CartService.instance.vendorName;
+      final displayName =
+          vendorName.isNotEmpty ? vendorName : 'a restaurant/store';
+      final fallbackName = fallbackAddress == null
+          ? 'no active address'
+          : (fallbackAddress.city.isNotEmpty
+              ? fallbackAddress.city
+              : 'Pincode ${fallbackAddress.pincode}');
+
+      final proceed = await confirmLocationChangeAndClearCart(
+        context: context,
+        targetAddress: fallbackAddress,
+        targetPincode: fallbackAddress?.pincode ?? '',
+        targetCity: fallbackAddress?.city ?? '',
+        title: 'Delete Address & Clear Cart?',
+        confirmLabel: 'Delete & Clear Cart',
+        customMessage:
+            'Your cart contains $cartCount item${cartCount > 1 ? "s" : ""} from $displayName.\n\nDeleting your active address${fallbackAddress != null ? " will switch delivery to $fallbackName and" : " will"} clear your current cart.',
+      );
+      if (!proceed || !mounted) return;
+    } else {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete Address'),
+          content: Text('Delete this address?\n${address.displaySummary}'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
+
     AppLogger.d(_tag, 'Deleting address id=${address.id}');
     final success = await deleteAddress(address.id);
     if (!mounted) return;
     if (success) {
-      final selected = await SelectedAddressStorage.instance.load();
-      if (selected != null && selected.id == address.id) {
+      if (isDeletingSelected) {
         await Future.delayed(const Duration(milliseconds: 300));
         final updatedAddresses = await getAddressByUser(_userId!);
         if (updatedAddresses.isNotEmpty) {
@@ -241,6 +305,16 @@ class _AddressManagementPageState extends State<AddressManagementPage> {
                           return InkWell(
                             borderRadius: BorderRadius.circular(12),
                             onTap: () async {
+                              if (a.id.toString() == _selectedAddressId) return;
+                              final proceed =
+                                  await confirmLocationChangeAndClearCart(
+                                context: context,
+                                targetAddress: a,
+                                targetPincode: a.pincode,
+                                targetCity: a.city,
+                              );
+                              if (!proceed || !mounted) return;
+
                               await SelectedAddressStorage.instance.save(a);
                               if (!mounted) return;
                               setState(

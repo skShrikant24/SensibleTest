@@ -25,6 +25,7 @@ import 'package:grabitt/services/auth_service.dart';
 import 'package:grabitt/services/selected_address_storage.dart';
 import 'package:grabitt/services/store_feed_service.dart';
 import 'package:grabitt/utils/app_logger.dart';
+import 'package:grabitt/utils/cart_location_helper.dart';
 import 'package:grabitt/utils/constants.dart';
 import 'package:grabitt/utils/shared_classes.dart';
 import 'package:grabitt/widgets/address_selector_sheet.dart';
@@ -448,116 +449,14 @@ class _StorePageState extends State<StorePage> {
     String? targetCity,
     AddressModel? targetAddress,
     List<Vendor>? targetVendors,
-  }) async {
-    final cartCount = CartService.instance.count;
-    if (cartCount == 0) return true;
-
-    final cartPin = CartService.instance.vendorPincode.trim();
-    final cartC = CartService.instance.vendorCity.trim().toUpperCase();
-    final cartVendorId = CartService.instance.vendorId.trim();
-
-    final targetPin = (targetPincode ?? targetAddress?.pincode ?? '').trim();
-    final targetC =
-        (targetCity ?? targetAddress?.city ?? '').trim().toUpperCase();
-
-    // Determine if target location matches the cart's vendor location
-    bool isSameLocation = false;
-    if (targetPin.isNotEmpty && cartPin.isNotEmpty && targetPin == cartPin) {
-      isSameLocation = true;
-    } else if (targetC.isNotEmpty && cartC.isNotEmpty && targetC == cartC) {
-      isSameLocation = true;
-    } else if (cartVendorId.isNotEmpty &&
-        targetVendors != null &&
-        targetVendors.any((v) => v.id.trim() == cartVendorId)) {
-      isSameLocation = true;
-    }
-
-    if (isSameLocation) {
-      // Same delivery zone or store is available in this zone: keep cart items intact!
-      return true;
-    }
-
-    // Different city / delivery zone: Ask user for confirmation
-    final vendorName = CartService.instance.vendorName;
-    final displayName =
-        vendorName.isNotEmpty ? vendorName : 'a restaurant/store';
-    final currentLocName = cartC.isNotEmpty
-        ? cartC
-        : (cartPin.isNotEmpty ? 'Pincode $cartPin' : 'your current location');
-    final targetLocName = targetPin.isNotEmpty
-        ? 'Pincode $targetPin'
-        : (targetC.isNotEmpty ? targetC : 'a new location');
-
-    final bool? confirm = await showDialog<bool>(
+  }) {
+    return confirmLocationChangeAndClearCart(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Text(
-          'Change Delivery Location?',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-            color: Colors.black87,
-          ),
-        ),
-        content: Text(
-          'Your cart contains $cartCount item${cartCount > 1 ? "s" : ""} from $displayName ($currentLocName).\n\nChanging delivery location to $targetLocName will clear your current cart.',
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            color: Colors.grey[700],
-            height: 1.4,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Cancel',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w500,
-                color: Colors.grey[600],
-              ),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StoreProfileTheme.accentPink,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              elevation: 0,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Clear Cart & Proceed',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
+      targetPincode: targetPincode,
+      targetCity: targetCity,
+      targetAddress: targetAddress,
+      targetVendors: targetVendors,
     );
-
-    if (confirm == true) {
-      final success = await CartService.instance.clearCart(syncServer: true);
-      if (!success) {
-        if (mounted) {
-          ToastMessage.error(
-            context: context,
-            msg:
-                'Failed to clear cart on server. Please check your internet connection and try again.',
-          );
-        }
-        return false;
-      }
-      return true;
-    }
-    return false;
   }
 
   Future<void> _openLocationSelector() async {
