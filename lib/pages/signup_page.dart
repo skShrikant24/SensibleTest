@@ -296,8 +296,8 @@ class _SignupPageState extends State<SignupPage> {
                   ),
                 ],
                 const SizedBox(height: 24),
-                SizedBox(
-                  height: 56,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _submitSignup,
                     style: ElevatedButton.styleFrom(

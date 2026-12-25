@@ -200,11 +200,14 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
                                       ScrollViewKeyboardDismissBehavior.onDrag,
                                   itemCount: _filteredVendorsProduct.length,
                                   gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                      SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
                                     mainAxisSpacing: 12,
                                     crossAxisSpacing: 12,
-                                    childAspectRatio: .72,
+                                    childAspectRatio:
+                                        MediaQuery.of(context).size.width < 360
+                                            ? 0.63
+                                            : 0.69,
                                   ),
                                   itemBuilder: (context, index) {
                                     final p = _filteredVendorsProduct[index];
@@ -312,12 +315,16 @@ class _ProductCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(fontSize: 13),
                   ),
-                  Text(
-                    "${AppConstants.currencySymbol}${vendorProduct.discountPrice}",
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: StoreProfileTheme.accentPink,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      "${AppConstants.currencySymbol}${vendorProduct.discountPrice}",
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: StoreProfileTheme.accentPink,
+                      ),
                     ),
                   ),
                 ],

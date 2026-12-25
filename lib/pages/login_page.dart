@@ -566,9 +566,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                       const SizedBox(height: 16),
                     ],
 
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 56),
                       child: ElevatedButton(
                         onPressed: (_isPhoneValid &&
                                 !_isCheckingUser &&
@@ -749,9 +748,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             const SizedBox(height: 56),
 
             // Verify button
-            SizedBox(
-              width: double.infinity,
-              height: 56,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 56),
               child: AnimatedBuilder(
                 animation: _successController!,
                 builder: (context, child) {

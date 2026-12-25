@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:grabitt/app_State/cart.dart';
 import 'package:grabitt/app_State/locale_provider.dart';
 import 'package:workmanager/workmanager.dart';
@@ -7,6 +8,7 @@ import 'app.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await CartService.instance.loadFromStorage();
   await LocaleProvider.instance.load();
   // Initialize notification service and background worker

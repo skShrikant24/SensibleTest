@@ -50,12 +50,15 @@ class CheckoutPriceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Text(
-            text,
-            style: GoogleFonts.poppins(
-              fontSize: isFinal ? 18 : 14,
-              fontWeight: isFinal ? FontWeight.bold : FontWeight.w500,
-              color: valueColor ?? StoreProfileTheme.accentPink,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              text,
+              style: GoogleFonts.poppins(
+                fontSize: isFinal ? 18 : 14,
+                fontWeight: isFinal ? FontWeight.bold : FontWeight.w500,
+                color: valueColor ?? StoreProfileTheme.accentPink,
+              ),
             ),
           ),
         ],

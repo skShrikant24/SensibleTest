@@ -506,8 +506,8 @@ class _PlaceOrderBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: SizedBox(
-        height: 54,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor:
@@ -518,10 +518,14 @@ class _PlaceOrderBar extends StatelessWidget {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
           onPressed: _isDisabled ? _onDisabledTap(context) : onPlaceOrder,
-          child: Text(
-            _label(l10n),
-            style: GoogleFonts.poppins(
-                fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _label(l10n),
+              maxLines: 1,
+              style: GoogleFonts.poppins(
+                  fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+            ),
           ),
         ),
       ),

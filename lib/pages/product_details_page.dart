@@ -179,8 +179,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
         top: false,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            height: 52,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: StoreProfileTheme.accentPink,
@@ -189,12 +189,16 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                 ),
               ),
               onPressed: _startPaperPlaneAnimation,
-              child: Text(
-                AppLocalizations.of(context)!.addToCart,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  AppLocalizations.of(context)!.addToCart,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

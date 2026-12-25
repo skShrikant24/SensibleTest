@@ -1008,8 +1008,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
             ),
 
             const SizedBox(height: 24),
-            SizedBox(
-              height: 52,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
               child: ElevatedButton(
                 onPressed: _saving ? null : _submit,
                 style: ElevatedButton.styleFrom(

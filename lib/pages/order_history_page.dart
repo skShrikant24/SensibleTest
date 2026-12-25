@@ -513,12 +513,20 @@ class _OrderCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '${AppConstants.currencySymbol}${order.finalTotalValue.toStringAsFixed(2)}',
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                    color: StoreProfileTheme.accentPink,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${AppConstants.currencySymbol}${order.finalTotalValue.toStringAsFixed(2)}',
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: StoreProfileTheme.accentPink,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
