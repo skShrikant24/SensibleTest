@@ -16,7 +16,7 @@ class VendorProduct {
     required this.originalPrice,
     required this.discountPrice,
     required this.isActive,
-     this.description,
+    this.description,
     required this.discountPercent,
     required this.images,
   });
@@ -51,7 +51,7 @@ class VendorProduct {
       name: json['ProductName'] ?? '',
       description: json['description'] ?? '',
       categoryName: json['CategoryName'] ?? '',
-      originalPrice: json['OriginalPrice']?? 0,
+      originalPrice: json['OriginalPrice'] ?? 0,
       discountPrice: json['DiscountPrice'] ?? 0,
       discountPercent: json['DiscountPercent'] ?? 0,
       isActive: json['IsActive'] ?? 0,

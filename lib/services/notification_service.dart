@@ -32,7 +32,8 @@ class NotificationService {
 
   static final NotificationService instance = NotificationService._();
 
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -130,9 +131,9 @@ class NotificationService {
           ? json.decode(rawEntry) as Map<String, dynamic>
           : Map<String, dynamic>.from(rawEntry as Map);
 
-      final hasNotification = map['has_notification']?.toString().toLowerCase() ==
-              'true' ||
-          map['has_notification'] == true;
+      final hasNotification =
+          map['has_notification']?.toString().toLowerCase() == 'true' ||
+              map['has_notification'] == true;
       if (!hasNotification) continue;
 
       final orderId = map['order_id']?.toString().trim() ?? '';
@@ -164,8 +165,9 @@ class NotificationService {
     if (userId.isEmpty) return;
 
     try {
-      final uri = Uri.parse('$_baseUrl/Webservice.asmx/CheckCustomerNotification')
-          .replace(queryParameters: {'UserID': userId});
+      final uri =
+          Uri.parse('$_baseUrl/Webservice.asmx/CheckCustomerNotification')
+              .replace(queryParameters: {'UserID': userId});
       final response = await http.get(uri);
       if (response.statusCode != 200) return;
       final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
@@ -230,10 +232,12 @@ class NotificationService {
         final title = map['title']?.toString() ?? 'Notification';
         final message = map['message']?.toString() ?? '';
 
-        await _showNotification(title, message, json.encode({'order_id': orderId}));
+        await _showNotification(
+            title, message, json.encode({'order_id': orderId}));
 
         if (orderId.isNotEmpty) {
-          final notificationKey = NotificationService._notificationIdentity(map);
+          final notificationKey =
+              NotificationService._notificationIdentity(map);
           if (notificationKey.isNotEmpty) {
             seenNotificationKeys.add(notificationKey);
           }
@@ -248,12 +252,15 @@ class NotificationService {
     }
   }
 
-  Future<void> _showNotification(String title, String body, String payload) async {
+  Future<void> _showNotification(
+      String title, String body, String payload) async {
     await _initializePlugin(handleLaunch: false);
 
     try {
       final status = await Permission.notification.status;
-      if (status.isDenied || status.isRestricted || status.isPermanentlyDenied) {
+      if (status.isDenied ||
+          status.isRestricted ||
+          status.isPermanentlyDenied) {
         return;
       }
     } catch (_) {

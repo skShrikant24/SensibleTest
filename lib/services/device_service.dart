@@ -25,8 +25,7 @@ class DeviceService {
       if (Platform.isAndroid) {
         final info = await _deviceInfo.androidInfo;
         deviceId = info.id;
-      } 
-      else if (Platform.isIOS) {
+      } else if (Platform.isIOS) {
         final info = await _deviceInfo.iosInfo;
         deviceId = info.identifierForVendor ?? "";
       }

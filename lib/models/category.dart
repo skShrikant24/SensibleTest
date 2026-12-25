@@ -3,6 +3,7 @@ import 'package:grabitt/utils/api_helper.dart';
 class Category {
   final String id;
   final String name;
+
   /// Image URL when provided by API; use placeholder when null/empty.
   final String? imageUrl;
 

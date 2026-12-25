@@ -1367,7 +1367,8 @@ class _StorePageState extends State<StorePage> {
           crossAxisCount: 3,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: MediaQuery.of(context).size.width < 360 ? 0.72 : 0.80,
+          childAspectRatio:
+              MediaQuery.of(context).size.width < 360 ? 0.72 : 0.80,
         ),
         itemBuilder: (context, index) {
           final category = filteredCategories[index];

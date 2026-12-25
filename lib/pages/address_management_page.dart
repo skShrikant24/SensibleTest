@@ -573,8 +573,11 @@ class _AddressFormPageState extends State<AddressFormPage> {
                   label: const Text('Open address in Maps'),
                   onPressed: () async {
                     final address = [
-                      _addressLine1.text, _area.text, _city.text,
-                      _state.text, _pincode.text,
+                      _addressLine1.text,
+                      _area.text,
+                      _city.text,
+                      _state.text,
+                      _pincode.text,
                     ].where((part) => part.trim().isNotEmpty).join(', ');
                     final uri = Uri.https('www.google.com', '/maps/search/', {
                       'api': '1',
@@ -582,14 +585,17 @@ class _AddressFormPageState extends State<AddressFormPage> {
                     });
                     try {
                       final opened = await launchUrl(
-                        uri, mode: LaunchMode.externalApplication,
+                        uri,
+                        mode: LaunchMode.externalApplication,
                       );
                       if (!opened && dialogContext.mounted) {
-                        updateDialog(() => validationError = 'Could not open Maps.');
+                        updateDialog(
+                            () => validationError = 'Could not open Maps.');
                       }
                     } catch (_) {
                       if (dialogContext.mounted) {
-                        updateDialog(() => validationError = 'Could not open Maps.');
+                        updateDialog(
+                            () => validationError = 'Could not open Maps.');
                       }
                     }
                   },
@@ -613,10 +619,13 @@ class _AddressFormPageState extends State<AddressFormPage> {
             FilledButton(
               onPressed: () {
                 final parts = coordinates.trim().split(',');
-                final lat = parts.length == 2 ? double.tryParse(parts[0].trim()) : null;
-                final lng = parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
+                final lat =
+                    parts.length == 2 ? double.tryParse(parts[0].trim()) : null;
+                final lng =
+                    parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
                 if (!_validDeliveryCoordinates(lat, lng)) {
-                  updateDialog(() => validationError = 'Enter valid latitude, longitude coordinates.');
+                  updateDialog(() => validationError =
+                      'Enter valid latitude, longitude coordinates.');
                   return;
                 }
                 Navigator.pop(dialogContext, <double>[lat!, lng!]);
@@ -683,13 +692,15 @@ class _AddressFormPageState extends State<AddressFormPage> {
         ),
       );
 
-      AppLogger.d(_tag, 'Location captured: ${position.latitude}, ${position.longitude}');
+      AppLogger.d(_tag,
+          'Location captured: ${position.latitude}, ${position.longitude}');
       if (mounted) {
         setState(() {
           _lon.text = position.longitude.toString();
           _lan.text = position.latitude.toString();
         });
-        ToastMessage.success(context: context, msg: 'GPS Location pinned successfully');
+        ToastMessage.success(
+            context: context, msg: 'GPS Location pinned successfully');
       }
     } catch (e, st) {
       AppLogger.e(_tag, 'getCurrentLocation failed', e, st);
@@ -786,7 +797,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
     final pi = _pincode.text.trim();
     final lon = _lon.text.trim();
     final lan = _lan.text.trim();
-    AppLogger.d(_tag, 'Address payload: type=$at, line1=$a1, city=$ci, state=$st, pincode=$pi, hasLocation=$_hasLocation');
+    AppLogger.d(_tag,
+        'Address payload: type=$at, line1=$a1, city=$ci, state=$st, pincode=$pi, hasLocation=$_hasLocation');
 
     bool success;
     if (widget.address != null) {
@@ -884,8 +896,10 @@ class _AddressFormPageState extends State<AddressFormPage> {
               focusNode: _addressTypeFocus,
               nextFocus: _addressLine1Focus,
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Address Type is required';
-                if (v.trim().length < 2) return 'Address Type must be at least 2 characters';
+                if (v == null || v.trim().isEmpty)
+                  return 'Address Type is required';
+                if (v.trim().length < 2)
+                  return 'Address Type must be at least 2 characters';
                 return null;
               },
             ),
@@ -897,7 +911,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
               focusNode: _addressLine1Focus,
               nextFocus: _addressLine2Focus,
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Address Line 1 is required';
+                if (v == null || v.trim().isEmpty)
+                  return 'Address Line 1 is required';
                 if (v.trim().length < 3) return 'Please enter a valid address';
                 return null;
               },
@@ -942,7 +957,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
               nextFocus: _districtFocus,
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'City is required';
-                if (v.trim().length < 2) return 'Please enter a valid city name';
+                if (v.trim().length < 2)
+                  return 'Please enter a valid city name';
                 return null;
               },
             ),
@@ -968,7 +984,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
               nextFocus: _pincodeFocus,
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'State is required';
-                if (v.trim().length < 2) return 'Please enter a valid state name';
+                if (v.trim().length < 2)
+                  return 'Please enter a valid state name';
                 return null;
               },
             ),
@@ -986,7 +1003,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
               isLastField: true,
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Pincode is required';
-                if (v.trim().length != 6 || !RegExp(r'^\d{6}$').hasMatch(v.trim())) {
+                if (v.trim().length != 6 ||
+                    !RegExp(r'^\d{6}$').hasMatch(v.trim())) {
                   return 'Enter a valid 6-digit pincode';
                 }
                 if (v.trim().startsWith('0')) {
@@ -1167,8 +1185,7 @@ class _LocationSection extends StatelessWidget {
     final lng = lngController.text.trim();
     final latNum = double.tryParse(lat);
     final lngNum = double.tryParse(lng);
-    final hasLocation =
-        _validDeliveryCoordinates(latNum, lngNum);
+    final hasLocation = _validDeliveryCoordinates(latNum, lngNum);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1285,9 +1302,8 @@ class _LocationSection extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: StoreProfileTheme.accentPink,
                     side: BorderSide(
-                      color: showError
-                          ? Colors.red
-                          : StoreProfileTheme.accentPink,
+                      color:
+                          showError ? Colors.red : StoreProfileTheme.accentPink,
                       width: 1.2,
                     ),
                     shape: RoundedRectangleBorder(
@@ -1326,9 +1342,14 @@ class _LocationSection extends StatelessWidget {
   }
 }
 
-
 bool _validDeliveryCoordinates(double? lat, double? lng) {
-  return lat != null && lng != null && lat.isFinite && lng.isFinite &&
-      lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
+  return lat != null &&
+      lng != null &&
+      lat.isFinite &&
+      lng.isFinite &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180 &&
       !(lat == 0 && lng == 0);
 }

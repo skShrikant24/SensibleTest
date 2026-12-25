@@ -101,10 +101,12 @@ class AddressSelectorSheet extends StatelessWidget {
                         vertical: 14,
                       ),
                       decoration: BoxDecoration(
-                        color: StoreProfileTheme.lightPink.withValues(alpha: 0.3),
+                        color:
+                            StoreProfileTheme.lightPink.withValues(alpha: 0.3),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: StoreProfileTheme.accentPink.withValues(alpha: 0.5),
+                          color: StoreProfileTheme.accentPink
+                              .withValues(alpha: 0.5),
                           style: BorderStyle.solid,
                         ),
                       ),

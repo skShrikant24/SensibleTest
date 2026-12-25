@@ -249,97 +249,98 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _handleDeleteAccount() async {
-  final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context)!;
 
-  final shouldProceed = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) => PopScope(
-      canPop: false, // Prevent Android back button dismissal
-      child: AlertDialog(
-        title: Text(l10n.deleteAccount),
-        content: Text(l10n.deleteAccountConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop(false);
-            },
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop(true);
-            },
-            child: Text(l10n.ok),
-          ),
-        ],
+    final shouldProceed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope(
+        canPop: false, // Prevent Android back button dismissal
+        child: AlertDialog(
+          title: Text(l10n.deleteAccount),
+          content: Text(l10n.deleteAccountConfirmation),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: Text(l10n.ok),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
 
-  // User cancelled or dismissed
-  if (shouldProceed != true) return;
+    // User cancelled or dismissed
+    if (shouldProceed != true) return;
 
-  await AuthService.instance.logout();
+    await AuthService.instance.logout();
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => const LoginPage()),
-    (route) => false,
-  );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
 
-   ToastMessage.error(
-    context: context,
-    msg: "Your account delete request was sent successfully. Your account will be deleted within 2-3 days.",
-  );
-}
+    ToastMessage.error(
+      context: context,
+      msg:
+          "Your account delete request was sent successfully. Your account will be deleted within 2-3 days.",
+    );
+  }
 
-Future<void> _handleLogout() async {
-  final l10n = AppLocalizations.of(context)!;
+  Future<void> _handleLogout() async {
+    final l10n = AppLocalizations.of(context)!;
 
-  final shouldLogout = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) => PopScope(
-      canPop: false,
-      child: AlertDialog(
-        title: Text(l10n.logout),
-        content: Text(l10n.logoutConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop(false);
-            },
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop(true);
-            },
-            child: Text(l10n.logout),
-          ),
-        ],
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(l10n.logout),
+          content: Text(l10n.logoutConfirmation),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: Text(l10n.logout),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
 
-  if (shouldLogout != true) return;
+    if (shouldLogout != true) return;
 
-  await AuthService.instance.logout();
+    await AuthService.instance.logout();
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => const LoginPage()),
-    (route) => false,
-  );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
 
-  ToastMessage.error(
-    context: context,
-    msg: "Logout Successfully..!",
-  );
-}
+    ToastMessage.error(
+      context: context,
+      msg: "Logout Successfully..!",
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

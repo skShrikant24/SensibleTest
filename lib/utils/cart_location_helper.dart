@@ -65,8 +65,7 @@ Future<bool> confirmLocationChangeAndClearCart({
 
   final cartCount = CartService.instance.count;
   final vendorName = CartService.instance.vendorName;
-  final displayName =
-      vendorName.isNotEmpty ? vendorName : 'a restaurant/store';
+  final displayName = vendorName.isNotEmpty ? vendorName : 'a restaurant/store';
   final cartPin = CartService.instance.vendorPincode.trim();
   final cartC = CartService.instance.vendorCity.trim().toUpperCase();
   final targetPin = (targetPincode ?? targetAddress?.pincode ?? '').trim();

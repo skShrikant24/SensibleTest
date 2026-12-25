@@ -524,7 +524,9 @@ class _PlaceOrderBar extends StatelessWidget {
               _label(l10n),
               maxLines: 1,
               style: GoogleFonts.poppins(
-                  fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white),
             ),
           ),
         ),

@@ -17,8 +17,7 @@ class AppLogger {
     StackTrace? stackTrace,
   ]) {
     if (!kDebugMode) return;
-    final buf = StringBuffer()
-      ..write('[ERROR] [$tag] $message');
+    final buf = StringBuffer()..write('[ERROR] [$tag] $message');
     if (error != null) buf.write('\n  error: $error');
     if (stackTrace != null) buf.write('\n  stack: $stackTrace');
     debugPrint(buf.toString());

@@ -136,7 +136,8 @@ class _TotalsCard extends StatelessWidget {
       decoration: checkoutCardDecoration(),
       child: Column(
         children: [
-          CheckoutPriceRow(AppLocalizations.of(context)!.subtotal, cart.subtotal),
+          CheckoutPriceRow(
+              AppLocalizations.of(context)!.subtotal, cart.subtotal),
           if (cart.gst > 0)
             CheckoutPriceRow('GST (${cart.gstPercent}%)', cart.gst),
           if (cart.deliveryCharge > 0)
@@ -147,7 +148,8 @@ class _TotalsCard extends StatelessWidget {
               -cart.newUserDiscountAmount,
               valueColor: Colors.green,
             ),
-          if (cart.isEvenOrderDiscountApplied && cart.evenOrderDiscountAmount > 0)
+          if (cart.isEvenOrderDiscountApplied &&
+              cart.evenOrderDiscountAmount > 0)
             CheckoutPriceRow(
               'Even Order Discount (${cart.evenOrderDiscountPercent}% OFF)',
               -cart.evenOrderDiscountAmount,
@@ -155,7 +157,9 @@ class _TotalsCard extends StatelessWidget {
             ),
           CheckoutPriceRow('Service Fee', cart.serviceFee, showNil: true),
           CheckoutPriceRow(
-            cart.handlingFeeText.isNotEmpty ? cart.handlingFeeText : 'Handling Fee',
+            cart.handlingFeeText.isNotEmpty
+                ? cart.handlingFeeText
+                : 'Handling Fee',
             cart.handlingFee,
             showNil: true,
           ),

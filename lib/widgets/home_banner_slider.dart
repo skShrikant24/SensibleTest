@@ -90,8 +90,7 @@ class HomeBannerPopup extends StatelessWidget {
                                 autoPlay: true,
                                 autoPlayInterval: const Duration(seconds: 4),
                                 enlargeCenterPage: false,
-                                scrollPhysics:
-                                    const BouncingScrollPhysics(),
+                                scrollPhysics: const BouncingScrollPhysics(),
                               ),
                             ),
                     ),
@@ -222,7 +221,8 @@ class _BannerTextState extends State<_BannerText> {
             Text(
               banner.description!,
               maxLines: _expanded ? 10 : 2,
-              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              overflow:
+                  _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
               textAlign: TextAlign.left,
               style: TextStyle(
                 fontSize: 13,

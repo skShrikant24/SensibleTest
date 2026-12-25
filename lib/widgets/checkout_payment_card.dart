@@ -20,7 +20,9 @@ class CheckoutPaymentCard extends StatelessWidget {
       decoration: checkoutCardDecoration(),
       child: RadioGroup<String>(
         groupValue: selected,
-        onChanged: (v) { if (v != null) onChanged(v); },
+        onChanged: (v) {
+          if (v != null) onChanged(v);
+        },
         child: Column(
           children: [
             _ActiveTile(
@@ -29,10 +31,16 @@ class CheckoutPaymentCard extends StatelessWidget {
               label: 'Cash On Delivery',
             ),
             _divider(),
-            _LockedTile(value: 'upi', icon: Icons.qr_code, label: 'UPI',
+            _LockedTile(
+                value: 'upi',
+                icon: Icons.qr_code,
+                label: 'UPI',
                 onTap: () => _showComingSoon(context)),
             _divider(),
-            _LockedTile(value: 'grabpoints', icon: Icons.wallet, label: 'Grab Points',
+            _LockedTile(
+                value: 'grabpoints',
+                icon: Icons.wallet,
+                label: 'Grab Points',
                 onTap: () => _showComingSoon(context)),
           ],
         ),
@@ -41,8 +49,7 @@ class CheckoutPaymentCard extends StatelessWidget {
   }
 
   Widget _divider() => Divider(
-      height: 1,
-      color: StoreProfileTheme.border.withValues(alpha: 0.6));
+      height: 1, color: StoreProfileTheme.border.withValues(alpha: 0.6));
 
   void _showComingSoon(BuildContext context) {
     showDialog(

@@ -82,7 +82,8 @@ class AddressModel {
           runtimeType == other.runtimeType &&
           (id.isNotEmpty && other.id.isNotEmpty
               ? id == other.id
-              : (addressLine1 == other.addressLine1 && pincode == other.pincode));
+              : (addressLine1 == other.addressLine1 &&
+                  pincode == other.pincode));
 
   @override
   int get hashCode =>

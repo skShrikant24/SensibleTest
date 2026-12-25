@@ -59,10 +59,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             builder: (context, child) {
               final media = MediaQuery.of(context);
               final maxScale = media.size.width < 350 ? 1.05 : 1.15;
-              final factor = media.textScaler
-                  .scale(1.0)
-                  .clamp(1.0, maxScale)
-                  .toDouble();
+              final factor =
+                  media.textScaler.scale(1.0).clamp(1.0, maxScale).toDouble();
               return MediaQuery(
                 data: media.copyWith(textScaler: TextScaler.linear(factor)),
                 child: child ?? const SizedBox.shrink(),

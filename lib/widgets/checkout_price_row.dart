@@ -30,7 +30,8 @@ class CheckoutPriceRow extends StatelessWidget {
     if (showNil && isZero) {
       text = 'Nil';
     } else if (isNegative) {
-      text = '- ${AppConstants.currencySymbol}${amount.abs().toStringAsFixed(0)}';
+      text =
+          '- ${AppConstants.currencySymbol}${amount.abs().toStringAsFixed(0)}';
     } else {
       text = '${AppConstants.currencySymbol}${amount.toStringAsFixed(0)}';
     }

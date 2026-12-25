@@ -364,7 +364,7 @@ class _TrackingPageState extends State<TrackingPage> {
 //     if (value.isNotEmpty && index < 3) {
 //       _focusNodes[index + 1].requestFocus();
 //     }
-    
+
 //     // Auto verify when all fields are filled
 //     if (index == 3 && value.isNotEmpty) {
 //       final otp = _controllers.map((c) => c.text).join();
@@ -456,4 +456,3 @@ class _TrackingPageState extends State<TrackingPage> {
 //     );
 //   }
 // }
-

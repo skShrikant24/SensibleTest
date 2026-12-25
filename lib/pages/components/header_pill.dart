@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 class HeaderPill extends StatefulWidget {
   const HeaderPill({
     super.key,
@@ -115,13 +116,16 @@ class _HeaderPillState extends State<HeaderPill>
                 top: -6,
                 right: -6,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: Colors.redAccent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    widget.badgeCount! > 9 ? '9+' : widget.badgeCount.toString(),
+                    widget.badgeCount! > 9
+                        ? '9+'
+                        : widget.badgeCount.toString(),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -141,7 +145,8 @@ class _HeaderPillState extends State<HeaderPill>
                   opacity: _showQuote ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 200),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(8),
