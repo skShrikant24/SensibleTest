@@ -896,10 +896,12 @@ class _AddressFormPageState extends State<AddressFormPage> {
               focusNode: _addressTypeFocus,
               nextFocus: _addressLine1Focus,
               validator: (v) {
-                if (v == null || v.trim().isEmpty)
+                if (v == null || v.trim().isEmpty) {
                   return 'Address Type is required';
-                if (v.trim().length < 2)
+                }
+                if (v.trim().length < 2) {
                   return 'Address Type must be at least 2 characters';
+                }
                 return null;
               },
             ),
@@ -911,8 +913,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
               focusNode: _addressLine1Focus,
               nextFocus: _addressLine2Focus,
               validator: (v) {
-                if (v == null || v.trim().isEmpty)
+                if (v == null || v.trim().isEmpty) {
                   return 'Address Line 1 is required';
+                }
                 if (v.trim().length < 3) return 'Please enter a valid address';
                 return null;
               },
@@ -957,8 +960,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
               nextFocus: _districtFocus,
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'City is required';
-                if (v.trim().length < 2)
+                if (v.trim().length < 2) {
                   return 'Please enter a valid city name';
+                }
                 return null;
               },
             ),
@@ -984,8 +988,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
               nextFocus: _pincodeFocus,
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'State is required';
-                if (v.trim().length < 2)
+                if (v.trim().length < 2) {
                   return 'Please enter a valid state name';
+                }
                 return null;
               },
             ),
