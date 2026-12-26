@@ -242,8 +242,13 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
                           : ListenableBuilder(
                               listenable: CartService.instance,
                               builder: (context, _) {
-                                return GridView.builder(
-                                  padding: const EdgeInsets.all(12),
+                                return RefreshIndicator(
+                                  color: StoreProfileTheme.accentPink,
+                                  onRefresh: () => _loadVendorsProducts(),
+                                  child: GridView.builder(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.all(12),
                                   keyboardDismissBehavior:
                                       ScrollViewKeyboardDismissBehavior.onDrag,
                                   itemCount: _filteredVendorsProduct.length,
@@ -277,6 +282,7 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
                                       },
                                     );
                                   },
+                                ),
                                 );
                               },
                             ),

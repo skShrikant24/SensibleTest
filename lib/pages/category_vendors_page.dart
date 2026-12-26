@@ -208,8 +208,13 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
                                   ? "No stores available in your area"
                                   : "No matching vendors",
                             )
-                          : ListView.separated(
-                              padding: const EdgeInsets.all(16),
+                          : RefreshIndicator(
+                              color: StoreProfileTheme.accentPink,
+                              onRefresh: () => _loadVendors(),
+                              child: ListView.separated(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(16),
                               keyboardDismissBehavior:
                                   ScrollViewKeyboardDismissBehavior.onDrag,
                               itemCount: _filteredVendors.length,
@@ -235,6 +240,7 @@ class _CategoryVendorsPageState extends State<CategoryVendorsPage> {
                                   },
                                 );
                               },
+                            ),
                             ),
             )
           ],

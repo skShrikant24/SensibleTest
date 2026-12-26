@@ -904,9 +904,13 @@ class _StorePageState extends State<StorePage> {
         child: Column(
           children: [
             Expanded(
-              child: CustomScrollView(
-                controller: _scrollController,
-                slivers: [
+              child: RefreshIndicator(
+                color: StoreProfileTheme.accentPink,
+                onRefresh: _fetchFeed,
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
                   // 🔝 Top Header Section (Location, Lang, Profile, Cart)
                   SliverToBoxAdapter(
                     child: _buildTopHeader(),
@@ -950,6 +954,7 @@ class _StorePageState extends State<StorePage> {
                   ],
                 ],
               ),
+            ),
             ),
             // Fixed bottom quick order button (only when serviceable)
             if (!_loadingFeed && isServiceable) _buildFixedActionButtons(),
