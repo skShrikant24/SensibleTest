@@ -191,9 +191,6 @@ class _StorePageState extends State<StorePage> {
   Future<void> _initLocationAndFeed() async {
     setState(() => _loadingFeed = true);
 
-    // Sync cart with server on startup / screen load
-    CartService.instance.syncCartFromServer();
-
     try {
       // 1. Check saved address from local storage
       final saved = await SelectedAddressStorage.instance.load();

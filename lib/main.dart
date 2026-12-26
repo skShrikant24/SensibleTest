@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:grabitt/app_State/cart.dart';
@@ -13,7 +14,7 @@ void main() async {
   await LocaleProvider.instance.load();
   // Initialize notification service and background worker
   await NotificationService.instance.init();
-  await NotificationService.instance.checkAndNotify();
+  unawaited(NotificationService.instance.checkAndNotify());
   Workmanager().initialize(callbackDispatcher);
   try {
     Workmanager().registerPeriodicTask(

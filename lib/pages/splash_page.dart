@@ -23,7 +23,7 @@ class _SplashPageState extends State<SplashPage>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 900),
     );
 
     _logoOffset = Tween<Offset>(
@@ -44,7 +44,7 @@ class _SplashPageState extends State<SplashPage>
   }
 
   Future<void> _navigateAfterSplash() async {
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
     final loggedIn = await AuthService.instance.isLoggedIn();
     if (!mounted) return;

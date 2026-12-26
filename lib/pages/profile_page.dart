@@ -208,11 +208,17 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   late Future<({Map<String, dynamic>? user, String address})> _profileFuture;
+  bool _hasLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    if (widget.isVisible) {
+      _hasLoaded = true;
+      _loadProfile();
+    } else {
+      _profileFuture = Future.value((user: null, address: 'No address added'));
+    }
     SelectedAddressStorage.instance.addListener(_onAddressStorageChanged);
   }
 
@@ -220,6 +226,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void didUpdateWidget(covariant ProfilePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isVisible && !oldWidget.isVisible) {
+      _hasLoaded = true;
       _refreshProfile();
     }
   }
@@ -231,7 +238,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _onAddressStorageChanged() {
-    if (mounted) {
+    if (mounted && _hasLoaded) {
       _refreshProfile();
     }
   }
