@@ -76,7 +76,8 @@ Future<bool> addAddress({
       '&lan=${Uri.encodeQueryComponent(lan)}',
     );
     AppLogger.w(_tag, 'AddAddress URL: $uri');
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     final cleaned = _cleanResponse(response.body);
     final success = response.statusCode == 200 &&
         cleaned.isNotEmpty &&
@@ -133,7 +134,8 @@ Future<bool> updateAddress({
 
     AppLogger.w(_tag, 'UpdateAddress URL: $uri');
 
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     final cleaned = _cleanResponse(response.body);
     final success = response.statusCode == 200 &&
         cleaned.isNotEmpty &&
@@ -161,7 +163,8 @@ Future<bool> deleteAddress(String id) async {
     final uri = Uri.parse('$_baseUrl/webservice.asmx/DeleteAddress').replace(
       queryParameters: {'ID': id},
     );
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     final cleaned = _cleanResponse(response.body);
     final success = response.statusCode == 200 &&
         cleaned.isNotEmpty &&
@@ -220,7 +223,8 @@ Future<OrderRadiusCheckResult> checkOrderRadius(
         'UserID': userId,
       },
     );
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'checkOrderRadius: HTTP ${response.statusCode}');
       return const OrderRadiusCheckResult(

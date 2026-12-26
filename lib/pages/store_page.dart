@@ -1663,11 +1663,13 @@ class _ActionButton extends StatelessWidget {
 // Backward-compatible fallback functions
 Future<List<Category>> fetchCategories([String lang = 'en']) async {
   try {
-    final response = await ApiHelper.client.get(
-      Uri.parse('https://grabitt.in/webservice.asmx/GetCategory').replace(
-        queryParameters: {'lang': lang},
-      ),
-    );
+    final response = await ApiHelper.client
+        .get(
+          Uri.parse('https://grabitt.in/webservice.asmx/GetCategory').replace(
+            queryParameters: {'lang': lang},
+          ),
+        )
+        .timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 200) {
       final jsonString = response.body.replaceAll(RegExp(r'<[^>]*>'), '');

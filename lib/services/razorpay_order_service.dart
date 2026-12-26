@@ -24,7 +24,8 @@ Future<String?> createRazorpayOrder(int amountPaise) async {
         Uri.parse('$_baseUrl/webservice.asmx/CreateRazorpayOrder').replace(
       queryParameters: {'amount': amountPaise.toString()},
     );
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       return null;
     }

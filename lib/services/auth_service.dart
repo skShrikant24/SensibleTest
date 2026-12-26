@@ -48,7 +48,8 @@ class AuthService {
       queryParameters: {'phoneno': phoneno},
     );
     try {
-      final response = await ApiHelper.client.get(uri);
+      final response =
+          await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) {
         AppLogger.w(_tag, 'getUserByPhone: HTTP ${response.statusCode}');
         return const GetUserByPhoneResult(found: false);
@@ -77,7 +78,8 @@ class AuthService {
       },
     );
     try {
-      final response = await ApiHelper.client.get(uri);
+      final response =
+          await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) {
         AppLogger.w(_tag, 'sendOtp: HTTP ${response.statusCode}');
         return SendOtpResult(success: false, message: 'Server error');
