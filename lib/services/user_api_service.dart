@@ -1,4 +1,4 @@
-import 'package:http/http.dart' as http;
+import 'package:grabitt/utils/api_helper.dart';
 
 /// Base URL for GraBiTT API.
 const String _baseUrl = 'https://grabitt.in';
@@ -51,7 +51,8 @@ class UserApiService {
     );
 
     try {
-      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      final response =
+          await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final body = response.body.trim();

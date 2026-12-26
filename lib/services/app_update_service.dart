@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
-import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,7 +35,7 @@ class AppUpdateService {
       final info = await PackageInfo.fromPlatform();
       final currentBuild = int.tryParse(info.buildNumber) ?? 0;
 
-      final res = await http.get(
+      final res = await ApiHelper.client.get(
         Uri.parse('$_baseUrl/Webservice.asmx/GetCustomerAppVersion'),
       );
       if (res.statusCode != 200) {

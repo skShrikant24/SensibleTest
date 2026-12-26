@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
 import 'package:grabitt/widgets/home_banner_slider.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _tag = 'HomeBannerService';
@@ -22,7 +21,7 @@ class HomeBannerService {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getString(_keyBannerLastSeen) == today) return null;
 
-      final res = await http.get(
+      final res = await ApiHelper.client.get(
         Uri.parse('$_baseUrl/Webservice.asmx/GetHomeBanner'),
       );
       if (res.statusCode != 200) {

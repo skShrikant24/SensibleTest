@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:grabitt/models/address_model.dart';
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
-import 'package:http/http.dart' as http;
 
 const String _tag = 'AddressApiService';
 const String _baseUrl = 'https://grabitt.in';
@@ -20,7 +20,8 @@ Future<List<AddressModel>> getAddressByUser(String userID) async {
     final uri = Uri.parse('$_baseUrl/webservice.asmx/GetAddressByUser').replace(
       queryParameters: {'UserID': userID},
     );
-    final response = await http.get(uri).timeout(const Duration(seconds: 15));
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'getAddressByUser: HTTP ${response.statusCode}');
       return [];
@@ -75,7 +76,7 @@ Future<bool> addAddress({
       '&lan=${Uri.encodeQueryComponent(lan)}',
     );
     AppLogger.w(_tag, 'AddAddress URL: $uri');
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     final cleaned = _cleanResponse(response.body);
     final success = response.statusCode == 200 &&
         cleaned.isNotEmpty &&
@@ -132,7 +133,7 @@ Future<bool> updateAddress({
 
     AppLogger.w(_tag, 'UpdateAddress URL: $uri');
 
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     final cleaned = _cleanResponse(response.body);
     final success = response.statusCode == 200 &&
         cleaned.isNotEmpty &&
@@ -160,7 +161,7 @@ Future<bool> deleteAddress(String id) async {
     final uri = Uri.parse('$_baseUrl/webservice.asmx/DeleteAddress').replace(
       queryParameters: {'ID': id},
     );
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     final cleaned = _cleanResponse(response.body);
     final success = response.statusCode == 200 &&
         cleaned.isNotEmpty &&
@@ -219,7 +220,7 @@ Future<OrderRadiusCheckResult> checkOrderRadius(
         'UserID': userId,
       },
     );
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'checkOrderRadius: HTTP ${response.statusCode}');
       return const OrderRadiusCheckResult(

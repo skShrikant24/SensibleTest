@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:grabitt/models/store_feed_model.dart';
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
-import 'package:http/http.dart' as http;
 
 const String _tag = 'StoreFeedService';
 const String _baseUrl = 'https://grabitt.in';
@@ -37,7 +37,8 @@ class StoreFeedService {
 
       AppLogger.d(_tag, 'Fetching store feed: $uri');
 
-      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      final response =
+          await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         if (throwOnError) throw const FormatException('Store feed unavailable');

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
-import 'package:http/http.dart' as http;
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:grabitt/services/auth_service.dart';
 import 'package:grabitt/services/order_history_api_service.dart';
@@ -168,7 +168,7 @@ class NotificationService {
       final uri =
           Uri.parse('$_baseUrl/Webservice.asmx/CheckCustomerNotification')
               .replace(queryParameters: {'UserID': userId});
-      final response = await http.get(uri);
+      final response = await ApiHelper.client.get(uri);
       if (response.statusCode != 200) return;
       final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
       if (cleaned.isEmpty || cleaned.toLowerCase() == 'fail') return;

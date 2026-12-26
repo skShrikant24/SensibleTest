@@ -7,12 +7,12 @@ import 'package:grabitt/models/product.dart';
 import 'package:grabitt/models/vendor_product.dart';
 import 'package:grabitt/pages/cart_page.dart';
 import 'package:grabitt/pages/product_details_page.dart';
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/constants.dart';
 import 'package:grabitt/utils/shared_classes.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 
 class VendorProductsPage extends StatefulWidget {
   final String vendorId;
@@ -55,7 +55,9 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
     // print(url);
     // print("__________________________");
     final response =
-        await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+        await ApiHelper.client
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw const FormatException('Request failed');
     }

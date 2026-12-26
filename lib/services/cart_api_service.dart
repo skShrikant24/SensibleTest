@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
-import 'package:http/http.dart' as http;
 
 const String _tag = 'CartApiService';
 
@@ -11,7 +11,7 @@ class CartApiService {
   static Future<dynamic> _get(String endpoint) async {
     final url = '$baseUrl/$endpoint';
     try {
-      final response = await http.get(Uri.parse(url));
+      final response = await ApiHelper.client.get(Uri.parse(url));
 
       if (response.statusCode != 200) {
         AppLogger.w(_tag, '_get: HTTP ${response.statusCode} — $url');

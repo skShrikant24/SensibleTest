@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import 'package:grabitt/utils/api_helper.dart';
 
 const String _baseUrl = 'https://grabitt.in';
 
@@ -24,7 +24,7 @@ Future<String?> createRazorpayOrder(int amountPaise) async {
         Uri.parse('$_baseUrl/webservice.asmx/CreateRazorpayOrder').replace(
       queryParameters: {'amount': amountPaise.toString()},
     );
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     if (response.statusCode != 200) {
       return null;
     }

@@ -3,7 +3,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -24,6 +23,7 @@ import 'package:grabitt/services/address_api_service.dart';
 import 'package:grabitt/services/auth_service.dart';
 import 'package:grabitt/services/selected_address_storage.dart';
 import 'package:grabitt/services/store_feed_service.dart';
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
 import 'package:grabitt/utils/cart_location_helper.dart';
 import 'package:grabitt/utils/constants.dart';
@@ -1663,7 +1663,7 @@ class _ActionButton extends StatelessWidget {
 // Backward-compatible fallback functions
 Future<List<Category>> fetchCategories([String lang = 'en']) async {
   try {
-    final response = await http.get(
+    final response = await ApiHelper.client.get(
       Uri.parse('https://grabitt.in/webservice.asmx/GetCategory').replace(
         queryParameters: {'lang': lang},
       ),
@@ -1684,8 +1684,9 @@ Future<List<Vendor>> fetchVendorsByCategory(
 ]) async {
   final url =
       'https://grabitt.in/webservice.asmx/GetVendorsCategoryWiseImages?categoryid=${Uri.encodeComponent(category)}&lang=${Uri.encodeComponent(lang)}';
-  final response =
-      await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+  final response = await ApiHelper.client
+      .get(Uri.parse(url))
+      .timeout(const Duration(seconds: 15));
   if (response.statusCode != 200) throw const FormatException('Request failed');
   final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
   if (cleaned.isEmpty ||

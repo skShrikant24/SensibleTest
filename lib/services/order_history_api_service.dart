@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:grabitt/models/order_history_item.dart';
-import 'package:http/http.dart' as http;
+import 'package:grabitt/utils/api_helper.dart';
 
 import '../utils/app_logger.dart';
 
@@ -18,7 +18,7 @@ Future<List<OrderHistoryItem>> getOrderHistoryByUser(String userId) async {
     final uri = Uri.parse('$_baseUrl/WebService.asmx/GetOrderHistory').replace(
       queryParameters: {'UserID': userId},
     );
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'getOrderHistoryByUser: HTTP ${response.statusCode}');
       return [];
@@ -53,7 +53,7 @@ Future<OrderHistoryItem?> getOrderDetails(String orderId) async {
       },
     );
 
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
 
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'getOrderDetails: HTTP ${response.statusCode}');
@@ -99,7 +99,7 @@ Future<bool> submitRiderRating({
       },
     );
     AppLogger.d(_tag, 'submitRiderRating: GET $uri');
-    final response = await http.get(uri);
+    final response = await ApiHelper.client.get(uri);
     if (response.statusCode != 200) {
       AppLogger.w(_tag,
           'submitRiderRating: HTTP ${response.statusCode} — body: ${response.body}');

@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'package:grabitt/utils/api_helper.dart';
 import 'package:grabitt/utils/app_logger.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _tag = 'AuthService';
@@ -48,7 +48,7 @@ class AuthService {
       queryParameters: {'phoneno': phoneno},
     );
     try {
-      final response = await http.get(uri);
+      final response = await ApiHelper.client.get(uri);
       if (response.statusCode != 200) {
         AppLogger.w(_tag, 'getUserByPhone: HTTP ${response.statusCode}');
         return const GetUserByPhoneResult(found: false);
@@ -77,7 +77,7 @@ class AuthService {
       },
     );
     try {
-      final response = await http.get(uri);
+      final response = await ApiHelper.client.get(uri);
       if (response.statusCode != 200) {
         AppLogger.w(_tag, 'sendOtp: HTTP ${response.statusCode}');
         return SendOtpResult(success: false, message: 'Server error');
@@ -120,7 +120,8 @@ class AuthService {
     );
 
     try {
-      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      final response =
+          await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         AppLogger.w(_tag, 'userLogin: HTTP ${response.statusCode}');
