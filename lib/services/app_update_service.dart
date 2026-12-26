@@ -35,9 +35,9 @@ class AppUpdateService {
       final info = await PackageInfo.fromPlatform();
       final currentBuild = int.tryParse(info.buildNumber) ?? 0;
 
-      final res = await ApiHelper.client.get(
-        Uri.parse('$_baseUrl/Webservice.asmx/GetCustomerAppVersion'),
-      );
+      final res = await ApiHelper.client
+          .get(Uri.parse('$_baseUrl/Webservice.asmx/GetCustomerAppVersion'))
+          .timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
         AppLogger.w(_tag, 'checkForUpdate: HTTP ${res.statusCode}');
         return null;

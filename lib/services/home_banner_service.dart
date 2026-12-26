@@ -21,9 +21,9 @@ class HomeBannerService {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getString(_keyBannerLastSeen) == today) return null;
 
-      final res = await ApiHelper.client.get(
-        Uri.parse('$_baseUrl/Webservice.asmx/GetHomeBanner'),
-      );
+      final res = await ApiHelper.client
+          .get(Uri.parse('$_baseUrl/Webservice.asmx/GetHomeBanner'))
+          .timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
         AppLogger.w(_tag, 'fetchIfDue: HTTP ${res.statusCode}');
         return null;

@@ -168,7 +168,8 @@ class NotificationService {
       final uri =
           Uri.parse('$_baseUrl/Webservice.asmx/CheckCustomerNotification')
               .replace(queryParameters: {'UserID': userId});
-      final response = await ApiHelper.client.get(uri);
+      final response =
+          await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) return;
       final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
       if (cleaned.isEmpty || cleaned.toLowerCase() == 'fail') return;

@@ -12,13 +12,22 @@ String _cleanResponse(String body) {
   return body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 }
 
-Future<List<OrderHistoryItem>> getOrderHistoryByUser(String userId) async {
+Future<List<OrderHistoryItem>> getOrderHistoryByUser(
+  String userId, {
+  int? page,
+  int? pageSize,
+}) async {
   if (userId.trim().isEmpty) return [];
   try {
+    final queryParams = <String, String>{'UserID': userId};
+    if (page != null) queryParams['page'] = page.toString();
+    if (pageSize != null) queryParams['pageSize'] = pageSize.toString();
+
     final uri = Uri.parse('$_baseUrl/WebService.asmx/GetOrderHistory').replace(
-      queryParameters: {'UserID': userId},
+      queryParameters: queryParams,
     );
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'getOrderHistoryByUser: HTTP ${response.statusCode}');
       return [];
@@ -53,7 +62,8 @@ Future<OrderHistoryItem?> getOrderDetails(String orderId) async {
       },
     );
 
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
       AppLogger.w(_tag, 'getOrderDetails: HTTP ${response.statusCode}');
@@ -99,7 +109,8 @@ Future<bool> submitRiderRating({
       },
     );
     AppLogger.d(_tag, 'submitRiderRating: GET $uri');
-    final response = await ApiHelper.client.get(uri);
+    final response =
+        await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       AppLogger.w(_tag,
           'submitRiderRating: HTTP ${response.statusCode} — body: ${response.body}');

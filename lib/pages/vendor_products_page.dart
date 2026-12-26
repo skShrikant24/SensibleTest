@@ -33,12 +33,16 @@ class VendorProductsPage extends StatefulWidget {
 }
 
 class _VendorProductsPageState extends State<VendorProductsPage> {
+  static const int _pageSize = 30;
   final TextEditingController _searchController = TextEditingController();
 
   List<VendorProduct> _allVendorsProduct = [];
   List<VendorProduct> _filteredVendorsProduct = [];
   bool _loading = true;
   bool _loadFailed = false;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+  int _page = 1;
 
   @override
   void initState() {
@@ -47,10 +51,16 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
   }
 
   Future<List<VendorProduct>> fetchVendorProducts(
-      String vendorId, String catergoryId,
-      [String lang = 'en']) async {
+    String vendorId,
+    String catergoryId, [
+    String lang = 'en',
+    int? page,
+    int? pageSize,
+  ]) async {
+    final pageQuery =
+        (page != null && pageSize != null) ? '&page=$page&pageSize=$pageSize' : '';
     final url =
-        "https://grabitt.in/webservice.asmx/GetProductsByVendor?vendorid=$vendorId&categoryid=$catergoryId&lang=${Uri.encodeComponent(lang)}";
+        "https://grabitt.in/webservice.asmx/GetProductsByVendor?vendorid=$vendorId&categoryid=$catergoryId&lang=${Uri.encodeComponent(lang)}$pageQuery";
     // print("+++++++++++++++++++++");
     // print(url);
     // print("__________________________");
@@ -80,23 +90,50 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
     throw const FormatException('Unexpected response');
   }
 
-  Future<void> _loadVendorsProducts() async {
+  Future<void> _loadVendorsProducts({bool loadMore = false}) async {
+    if (loadMore && (_loadingMore || !_hasMore)) return;
     setState(() {
-      _loading = true;
+      _loading = !loadMore;
+      _loadingMore = loadMore;
       _loadFailed = false;
     });
     try {
       final lang = LocaleProvider.instance.languageCode;
-      final vendors =
-          await fetchVendorProducts(widget.vendorId, widget.catergoryId, lang);
-      _allVendorsProduct = vendors;
-      _filteredVendorsProduct = vendors;
+      final targetPage = loadMore ? _page + 1 : 1;
+      final products = await fetchVendorProducts(
+        widget.vendorId,
+        widget.catergoryId,
+        lang,
+        targetPage,
+        _pageSize,
+      );
+      final combined =
+          loadMore ? [..._allVendorsProduct, ...products] : products;
+      _allVendorsProduct = {
+        for (final p in combined) p.id: p,
+      }.values.toList();
+      _page = targetPage;
+      _hasMore = products.length >= _pageSize;
+
+      final query = _searchController.text.trim().toLowerCase();
+      _filteredVendorsProduct = query.isEmpty
+          ? _allVendorsProduct
+          : _allVendorsProduct
+              .where((v) => v.name.toLowerCase().contains(query))
+              .toList();
     } catch (_) {
       _loadFailed = true;
-      _allVendorsProduct = [];
-      _filteredVendorsProduct = [];
+      if (!loadMore) {
+        _allVendorsProduct = [];
+        _filteredVendorsProduct = [];
+      }
     }
-    if (mounted) setState(() => _loading = false);
+    if (mounted) {
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+      });
+    }
   }
 
   void _onSearchChanged(String query) {
@@ -174,6 +211,15 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
         child: Column(
           children: [
             _buildSearchBar(),
+            if (_hasMore)
+              TextButton(
+                onPressed: _loadingMore
+                    ? null
+                    : () => _loadVendorsProducts(loadMore: true),
+                child: Text(_loadingMore
+                    ? 'Loading products…'
+                    : 'Load more products'),
+              ),
             Expanded(
               child: _loading
                   ? Center(

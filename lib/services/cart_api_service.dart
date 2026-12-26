@@ -11,7 +11,9 @@ class CartApiService {
   static Future<dynamic> _get(String endpoint) async {
     final url = '$baseUrl/$endpoint';
     try {
-      final response = await ApiHelper.client.get(Uri.parse(url));
+      final response = await ApiHelper.client
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
         AppLogger.w(_tag, '_get: HTTP ${response.statusCode} — $url');

@@ -16,7 +16,11 @@ class OrderHistoryPage extends StatefulWidget {
 }
 
 class _OrderHistoryPageState extends State<OrderHistoryPage> {
+  static const int _pageSize = 30;
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
   String? _userId;
   List<OrderHistoryItem> _orders = [];
   final Set<String> _ratingSubmittingOrders = <String>{};
@@ -27,8 +31,16 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     _loadOrders();
   }
 
-  Future<void> _loadOrders() async {
-    setState(() => _loading = true);
+  Future<void> _loadOrders({bool loadMore = false}) async {
+    if (loadMore && (_loadingMore || !_hasMore)) return;
+    setState(() {
+      if (loadMore) {
+        _loadingMore = true;
+      } else {
+        _loading = true;
+      }
+    });
+
     final user = await AuthService.instance.getSavedUser();
     final uid = user?['ID']?.toString() ?? user?['UserID']?.toString() ?? '';
     if (uid.isEmpty) {
@@ -36,18 +48,34 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
         setState(() {
           _userId = null;
           _orders = [];
+          _hasMore = false;
           _loading = false;
+          _loadingMore = false;
         });
       }
       return;
     }
-    final list = await getOrderHistoryByUser(uid);
-    // print(list);
+
+    final targetPage = loadMore ? _page + 1 : 1;
+    final list = await getOrderHistoryByUser(
+      uid,
+      page: targetPage,
+      pageSize: _pageSize,
+    );
     if (!mounted) return;
+
+    final combined = loadMore ? [..._orders, ...list] : list;
+    final deduped = <String, OrderHistoryItem>{
+      for (final item in combined) item.orderId: item,
+    }.values.toList();
+
     setState(() {
       _userId = uid;
-      _orders = list;
+      _orders = deduped;
+      _page = targetPage;
+      _hasMore = list.length >= _pageSize;
       _loading = false;
+      _loadingMore = false;
     });
   }
 
@@ -259,8 +287,34 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                       color: StoreProfileTheme.accentPink,
                       child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                        itemCount: _orders.length,
+                        itemCount: _orders.length + (_hasMore ? 1 : 0),
                         itemBuilder: (context, index) {
+                          if (index == _orders.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: OutlinedButton(
+                                  onPressed: _loadingMore
+                                      ? null
+                                      : () => _loadOrders(loadMore: true),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor:
+                                        StoreProfileTheme.accentPink,
+                                    side: BorderSide(
+                                        color: StoreProfileTheme.accentPink),
+                                  ),
+                                  child: _loadingMore
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2),
+                                        )
+                                      : const Text('Load more orders'),
+                                ),
+                              ),
+                            );
+                          }
                           final order = _orders[index];
                           return InkWell(
                             onTap: () {
