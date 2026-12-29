@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:grabitt/app_State/cart.dart';
@@ -8,6 +9,7 @@ import 'package:grabitt/models/vendor_product.dart';
 import 'package:grabitt/pages/cart_page.dart';
 import 'package:grabitt/pages/product_details_page.dart';
 import 'package:grabitt/utils/api_helper.dart';
+import 'package:grabitt/utils/paged_list.dart';
 import 'package:grabitt/utils/constants.dart';
 import 'package:grabitt/utils/shared_classes.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -33,16 +35,17 @@ class VendorProductsPage extends StatefulWidget {
 }
 
 class _VendorProductsPageState extends State<VendorProductsPage> {
-  static const int _pageSize = 30;
-  final TextEditingController _searchController = TextEditingController();
+  final _pages = PagedList<VendorProduct>((product) => product.id);
+  final _searchController = TextEditingController();
+  Timer? _debounce;
+  String get _query => _searchController.text.trim().toLowerCase();
 
-  List<VendorProduct> _allVendorsProduct = [];
-  List<VendorProduct> _filteredVendorsProduct = [];
-  bool _loading = true;
-  bool _loadFailed = false;
-  bool _hasMore = false;
-  bool _loadingMore = false;
-  int _page = 1;
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -57,96 +60,66 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
     int? page,
     int? pageSize,
   ]) async {
-    final pageQuery =
-        (page != null && pageSize != null) ? '&page=$page&pageSize=$pageSize' : '';
+    final pageQuery = (page != null && pageSize != null)
+        ? '&page=$page&pageSize=$pageSize'
+        : '';
     final url =
         "https://grabitt.in/webservice.asmx/GetProductsByVendor?vendorid=$vendorId&categoryid=$catergoryId&lang=${Uri.encodeComponent(lang)}$pageQuery";
     // print("+++++++++++++++++++++");
     // print(url);
     // print("__________________________");
-    final response =
-        await ApiHelper.client
-            .get(Uri.parse(url))
-            .timeout(const Duration(seconds: 15));
+    final response = await ApiHelper.client
+        .get(Uri.parse(url))
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw const FormatException('Request failed');
     }
     final cleaned = response.body.replaceAll(RegExp(r'<[^>]*>'), '').trim();
-    if (cleaned.isEmpty ||
-        cleaned.toLowerCase() == "no data" ||
-        cleaned.toLowerCase() == "fail") {
-      return [];
-    }
+    if (cleaned.toLowerCase() == 'no data') return [];
     final decoded = json.decode(cleaned);
     // print("+++++++++decoded++++++++++++");
     // print(decoded);
     // print("__________________________");
-    if (decoded is List) {
+    if (decoded is List &&
+        decoded.every((row) => row is Map<String, dynamic>)) {
       return decoded
-          .map<VendorProduct>(
-              (e) => VendorProduct.fromJson(Map<String, dynamic>.from(e)))
+          .map<VendorProduct>((e) => VendorProduct.fromJson(e))
           .toList();
     }
     throw const FormatException('Unexpected response');
   }
 
   Future<void> _loadVendorsProducts({bool loadMore = false}) async {
-    if (loadMore && (_loadingMore || !_hasMore)) return;
-    setState(() {
-      _loading = !loadMore;
-      _loadingMore = loadMore;
-      _loadFailed = false;
-    });
-    try {
-      final lang = LocaleProvider.instance.languageCode;
-      final targetPage = loadMore ? _page + 1 : 1;
-      final products = await fetchVendorProducts(
+    if (_pages.busy) return;
+    final lang = LocaleProvider.instance.languageCode;
+    await _pages.load(
+      (page, size) => fetchVendorProducts(
         widget.vendorId,
         widget.catergoryId,
         lang,
-        targetPage,
-        _pageSize,
-      );
-      final combined =
-          loadMore ? [..._allVendorsProduct, ...products] : products;
-      _allVendorsProduct = {
-        for (final p in combined) p.id: p,
-      }.values.toList();
-      _page = targetPage;
-      _hasMore = products.length >= _pageSize;
-
-      final query = _searchController.text.trim().toLowerCase();
-      _filteredVendorsProduct = query.isEmpty
-          ? _allVendorsProduct
-          : _allVendorsProduct
-              .where((v) => v.name.toLowerCase().contains(query))
-              .toList();
-    } catch (_) {
-      _loadFailed = true;
-      if (!loadMore) {
-        _allVendorsProduct = [];
-        _filteredVendorsProduct = [];
-      }
-    }
-    if (mounted) {
-      setState(() {
-        _loading = false;
-        _loadingMore = false;
-      });
-    }
+        page,
+        size,
+      ),
+      more: loadMore,
+      continueLoading: () =>
+          mounted && _query.isNotEmpty && _debounce?.isActive != true,
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
   }
 
+  bool get _searchPending =>
+      _query.isNotEmpty && _pages.hasMore && !_pages.failed;
+
   void _onSearchChanged(String query) {
-    query = query.toLowerCase().trim();
-    setState(() {
-      if (query.isEmpty) {
-        _filteredVendorsProduct = _allVendorsProduct;
-      } else {
-        _filteredVendorsProduct = _allVendorsProduct
-            .where((v) => v.name.toLowerCase().contains(query))
-            .toList();
-      }
-    });
+    _debounce?.cancel();
+    setState(() {});
+    if (_searchPending) {
+      _debounce = Timer(const Duration(milliseconds: 350), () {
+        if (_searchPending) _loadVendorsProducts(loadMore: true);
+      });
+    }
   }
 
   Widget _buildSearchBar() {
@@ -191,6 +164,11 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final query = _query;
+    final products = _pages.items;
+    final filtered = query.isEmpty
+        ? products
+        : products.where((p) => p.name.toLowerCase().contains(query)).toList();
     return Scaffold(
       backgroundColor: StoreProfileTheme.background,
       appBar: AppBar(
@@ -211,81 +189,75 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
         child: Column(
           children: [
             _buildSearchBar(),
-            if (_hasMore)
+            if (_pages.failed)
+              TextButton.icon(
+                onPressed: () =>
+                    _loadVendorsProducts(loadMore: _pages.appending),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Could not load products. Retry'),
+              )
+            else if (_pages.busy || _searchPending)
+              const LinearProgressIndicator()
+            else if (_pages.hasMore)
               TextButton(
-                onPressed: _loadingMore
-                    ? null
-                    : () => _loadVendorsProducts(loadMore: true),
-                child: Text(_loadingMore
-                    ? 'Loading products…'
-                    : 'Load more products'),
+                onPressed: () => _loadVendorsProducts(loadMore: true),
+                child: const Text('Load more products'),
               ),
             Expanded(
-              child: _loading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        color: StoreProfileTheme.accentPink,
-                      ),
-                    )
-                  : _loadFailed
-                      ? Center(
-                          child: TextButton.icon(
-                              onPressed: _loadVendorsProducts,
-                              icon: const Icon(Icons.refresh),
-                              label:
-                                  const Text('Could not load products. Retry')))
-                      : _filteredVendorsProduct.isEmpty
-                          ? _StateMessage(
-                              icon: Icons.search_off,
-                              message: "No Matching Product",
-                            )
-                          : ListenableBuilder(
-                              listenable: CartService.instance,
-                              builder: (context, _) {
-                                return RefreshIndicator(
-                                  color: StoreProfileTheme.accentPink,
-                                  onRefresh: () => _loadVendorsProducts(),
-                                  child: GridView.builder(
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    padding: const EdgeInsets.all(12),
-                                  keyboardDismissBehavior:
-                                      ScrollViewKeyboardDismissBehavior.onDrag,
-                                  itemCount: _filteredVendorsProduct.length,
-                                  gridDelegate:
-                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    childAspectRatio:
-                                        MediaQuery.of(context).size.width < 360
-                                            ? 0.63
-                                            : 0.69,
-                                  ),
-                                  itemBuilder: (context, index) {
-                                    final p = _filteredVendorsProduct[index];
-                                    return _ProductCard(
-                                      vendorProduct: p,
-                                      vendorId: widget.vendorId,
-                                      vendorName: widget.vendorName,
-                                      categoryId: widget.catergoryId,
-                                      vendorCity: widget.vendorCity,
-                                      onTap: () {
-                                        final product = Product.fromVendor(p);
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => ProductDetailsPage(
-                                                product: product),
-                                          ),
-                                        );
-                                      },
-                                    );
-                                  },
+              child: filtered.isEmpty &&
+                      (_pages.busy || _searchPending || _pages.failed)
+                  ? const SizedBox.shrink()
+                  : filtered.isEmpty
+                      ? _StateMessage(
+                          icon: Icons.search_off,
+                          message: "No Matching Product",
+                        )
+                      : ListenableBuilder(
+                          listenable: CartService.instance,
+                          builder: (context, _) {
+                            return RefreshIndicator(
+                              color: StoreProfileTheme.accentPink,
+                              onRefresh: () => _loadVendorsProducts(),
+                              child: GridView.builder(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(12),
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                itemCount: filtered.length,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio:
+                                      MediaQuery.of(context).size.width < 360
+                                          ? 0.63
+                                          : 0.69,
                                 ),
-                                );
-                              },
-                            ),
+                                itemBuilder: (context, index) {
+                                  final p = filtered[index];
+                                  return _ProductCard(
+                                    vendorProduct: p,
+                                    vendorId: widget.vendorId,
+                                    vendorName: widget.vendorName,
+                                    categoryId: widget.catergoryId,
+                                    vendorCity: widget.vendorCity,
+                                    onTap: () {
+                                      final product = Product.fromVendor(p);
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => ProductDetailsPage(
+                                              product: product),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                        ),
             )
           ],
         ),

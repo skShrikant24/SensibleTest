@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 import 'package:grabitt/models/order_history_item.dart';
 import 'package:grabitt/utils/api_helper.dart';
@@ -29,16 +30,14 @@ Future<List<OrderHistoryItem>> getOrderHistoryByUser(
     final response =
         await ApiHelper.client.get(uri).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
-      AppLogger.w(_tag, 'getOrderHistoryByUser: HTTP ${response.statusCode}');
-      return [];
+      throw http.ClientException('Order history HTTP ${response.statusCode}');
     }
     final cleaned = _cleanResponse(response.body);
-    if (cleaned.isEmpty || cleaned.toLowerCase() == 'fail') return [];
+    if (cleaned.toLowerCase() == 'no data') return [];
     final decoded = json.decode(cleaned);
-    // print(decoded);
-    if (decoded is! List) {
-      AppLogger.w(_tag, 'getOrderHistoryByUser: unexpected response type');
-      return [];
+    if (decoded is! List ||
+        decoded.any((row) => row is! Map<String, dynamic>)) {
+      throw const FormatException('Invalid order history response');
     }
     return decoded
         .map((e) => OrderHistoryItem.fromJson(Map<String, dynamic>.from(e)))
@@ -46,7 +45,7 @@ Future<List<OrderHistoryItem>> getOrderHistoryByUser(
   } catch (e, st) {
     AppLogger.e(
         _tag, 'getOrderHistoryByUser: failed to fetch order history', e, st);
-    return [];
+    rethrow;
   }
 }
 

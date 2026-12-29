@@ -1,3 +1,4 @@
+import 'package:grabitt/utils/paged_list.dart';
 import 'package:grabitt/pages/order_details_page.dart';
 import 'package:grabitt/utils/shared_classes.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -16,13 +17,11 @@ class OrderHistoryPage extends StatefulWidget {
 }
 
 class _OrderHistoryPageState extends State<OrderHistoryPage> {
-  static const int _pageSize = 30;
-  bool _loading = true;
-  bool _loadingMore = false;
-  bool _hasMore = false;
-  int _page = 1;
+  PagedList<OrderHistoryItem> _pages = PagedList((order) => order.orderId);
   String? _userId;
-  List<OrderHistoryItem> _orders = [];
+  bool _checkingUser = false;
+  bool _authFailed = false;
+  bool get _busy => _checkingUser || _pages.busy;
   final Set<String> _ratingSubmittingOrders = <String>{};
 
   @override
@@ -32,51 +31,33 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
   }
 
   Future<void> _loadOrders({bool loadMore = false}) async {
-    if (loadMore && (_loadingMore || !_hasMore)) return;
+    if (_busy) return;
     setState(() {
-      if (loadMore) {
-        _loadingMore = true;
-      } else {
-        _loading = true;
-      }
+      _checkingUser = true;
+      _authFailed = false;
     });
-
-    final user = await AuthService.instance.getSavedUser();
-    final uid = user?['ID']?.toString() ?? user?['UserID']?.toString() ?? '';
-    if (uid.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _userId = null;
-          _orders = [];
-          _hasMore = false;
-          _loading = false;
-          _loadingMore = false;
-        });
+    try {
+      final user = await AuthService.instance.getSavedUser();
+      if (!mounted) return;
+      final uid = user?['ID']?.toString() ?? user?['UserID']?.toString() ?? '';
+      if (uid != _userId) {
+        _pages = PagedList((order) => order.orderId);
+        _userId = uid;
+        loadMore = false;
       }
-      return;
+      if (uid.isEmpty) return;
+      _checkingUser = false;
+      final request = _pages.load(
+        (page, size) => getOrderHistoryByUser(uid, page: page, pageSize: size),
+        more: loadMore,
+      );
+      setState(() {});
+      await request;
+    } on Exception {
+      _authFailed = true;
+    } finally {
+      if (mounted) setState(() => _checkingUser = false);
     }
-
-    final targetPage = loadMore ? _page + 1 : 1;
-    final list = await getOrderHistoryByUser(
-      uid,
-      page: targetPage,
-      pageSize: _pageSize,
-    );
-    if (!mounted) return;
-
-    final combined = loadMore ? [..._orders, ...list] : list;
-    final deduped = <String, OrderHistoryItem>{
-      for (final item in combined) item.orderId: item,
-    }.values.toList();
-
-    setState(() {
-      _userId = uid;
-      _orders = deduped;
-      _page = targetPage;
-      _hasMore = list.length >= _pageSize;
-      _loading = false;
-      _loadingMore = false;
-    });
   }
 
   Future<void> _openRatingSheet(OrderHistoryItem order) async {
@@ -255,6 +236,8 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final orders = _pages.items;
+    final retryFirst = _authFailed || (_pages.failed && !_pages.appending);
     return Scaffold(
       backgroundColor: StoreProfileTheme.background,
       appBar: AppBar(
@@ -273,69 +256,92 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                  color: StoreProfileTheme.accentPink),
-            )
-          : _userId == null || _userId!.isEmpty
-              ? _buildLoggedOutState()
-              : _orders.isEmpty
-                  ? _buildEmptyState()
-                  : RefreshIndicator(
-                      onRefresh: _loadOrders,
-                      color: StoreProfileTheme.accentPink,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                        itemCount: _orders.length + (_hasMore ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == _orders.length) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Center(
-                                child: OutlinedButton(
-                                  onPressed: _loadingMore
-                                      ? null
-                                      : () => _loadOrders(loadMore: true),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor:
-                                        StoreProfileTheme.accentPink,
-                                    side: BorderSide(
-                                        color: StoreProfileTheme.accentPink),
-                                  ),
-                                  child: _loadingMore
-                                      ? const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                              strokeWidth: 2),
-                                        )
-                                      : const Text('Load more orders'),
-                                ),
+      body: Column(children: [
+        if (retryFirst && !_busy)
+          TextButton.icon(
+            onPressed: _loadOrders,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Could not load orders. Retry'),
+          ),
+        Expanded(
+          child: _busy && orders.isEmpty
+              ? const Center(
+                  child: CircularProgressIndicator(
+                      color: StoreProfileTheme.accentPink))
+              : _authFailed || (retryFirst && orders.isEmpty)
+                  ? const SizedBox.shrink()
+                  : _userId == null || _userId!.isEmpty
+                      ? _buildLoggedOutState()
+                      : orders.isEmpty
+                          ? _buildEmptyState()
+                          : RefreshIndicator(
+                              onRefresh: _loadOrders,
+                              color: StoreProfileTheme.accentPink,
+                              child: ListView.builder(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                                itemCount:
+                                    orders.length + (_pages.hasMore ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index == orders.length) {
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 12),
+                                      child: Center(
+                                        child: OutlinedButton(
+                                          onPressed: _busy
+                                              ? null
+                                              : () =>
+                                                  _loadOrders(loadMore: true),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor:
+                                                StoreProfileTheme.accentPink,
+                                            side: BorderSide(
+                                                color: StoreProfileTheme
+                                                    .accentPink),
+                                          ),
+                                          child: _busy
+                                              ? const SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                          strokeWidth: 2),
+                                                )
+                                              : Text(_pages.failed &&
+                                                      _pages.appending
+                                                  ? 'Retry loading orders'
+                                                  : 'Load more orders'),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  final order = orders[index];
+                                  return InkWell(
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              OrderDetailsPage(order: order),
+                                        ),
+                                      );
+                                    },
+                                    child: _OrderCard(
+                                      order: order,
+                                      isRatingSubmitting:
+                                          _ratingSubmittingOrders
+                                              .contains(order.orderId),
+                                      isRated: order.isRiderRated,
+                                      onTapRateRider: () =>
+                                          _openRatingSheet(order),
+                                    ),
+                                  );
+                                },
                               ),
-                            );
-                          }
-                          final order = _orders[index];
-                          return InkWell(
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      OrderDetailsPage(order: order),
-                                ),
-                              );
-                            },
-                            child: _OrderCard(
-                              order: order,
-                              isRatingSubmitting: _ratingSubmittingOrders
-                                  .contains(order.orderId),
-                              isRated: order.isRiderRated,
-                              onTapRateRider: () => _openRatingSheet(order),
                             ),
-                          );
-                        },
-                      ),
-                    ),
+        ),
+      ]),
     );
   }
 
